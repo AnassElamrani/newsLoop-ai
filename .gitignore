@@ -16,3 +16,18 @@ wheels/
 
 # Generated media
 output/
+
+# macOS
+.DS_Store
+
+# LangGraph dev server's local threads and checkpoints
+.langgraph_api/
+
+# Generated or local-only files
+evals/scorecard.html
+examples/*.mp4
+test.wav
+myTests.py
+
+# Documentation (kept local)
+docs/

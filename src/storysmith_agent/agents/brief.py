@@ -1,3 +1,4 @@
+from storysmith_agent import style
 from storysmith_agent.llm import llm
 from storysmith_agent.models import Brief
 
@@ -5,14 +6,32 @@ SYSTEM_PROMPT = """You turn a rough video idea into a production brief for a
 short vertical explainer reel (30-120 seconds).
 Do NOT explain the topic or add facts. Only clarify the request.
 If something is not specified, choose a sensible default and list it in `assumptions`.
-Keep the language of the user's idea."""
+Keep the language of the user's idea.
+THE ANGLE IS A STORY, NOT A TOPIC. A broad idea ("religions across the world", "Africa's economy") must be narrowed
+to one angle a viewer can retell in one sentence: a surprise, a tension, a "why", or a claim the reel proves, e.g.
+"why the country with the most Muslims is not in the Middle East". Never "an overview" or "a broad look". The
+hook_idea sets up that angle, and key_questions all serve it: the reel answers one question well rather than listing
+facts about many.
+NEWS. When the idea is about a current event or a subject in the news, `format` is "news": the reel opens on the
+latest event (research will find it and its date), then steps back to explain the subject behind it, then comes back
+to what the event changes. The angle is the question behind the event, never a recap of the headline. Among the
+key_questions: what exactly happened and when; why it happens (the background); what it changes or what comes next;
+what is still unknown or disputed."""
+
+PICK_STYLE = """
+
+Pick `style`, the look of the reel, from this list (the description says when it fits):
+"""
 
 
 brief_llm = llm.with_structured_output(Brief)
 
 
-def execute_brief(idea: str) -> Brief:
-    brief = brief_llm.invoke([("system", SYSTEM_PROMPT), ("user", idea)])
+def execute_brief(idea: str, forced_style: str | None = None) -> Brief:
+    system = SYSTEM_PROMPT + style.prompt_section("brief") + PICK_STYLE + style.menu()   # rules read now
+    brief = brief_llm.invoke([("system", system), ("user", idea)])
+    if forced_style in style.names():   # chosen by the user: wins over the model's pick
+        brief.style = forced_style
 
     print("BRIEF :\n")
     print(brief.model_dump_json(indent=2))
