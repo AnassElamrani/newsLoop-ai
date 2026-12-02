@@ -423,5 +423,129 @@
   "idea": "A palmate cannabis leaf with seven pointed leaflets and a central stem.",
   "source": "generated",
   "reviewed": false
+ },
+ {
+  "file": "school.svg",
+  "name": "School",
+  "tags": [
+   "classroom",
+   "education",
+   "learning",
+   "school",
+   "schoolhouse"
+  ],
+  "idea": "A simple school building with a peaked roof, windows, and a central entrance.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "displacement-camp.svg",
+  "name": "Displacement Camp",
+  "tags": [
+   "camp",
+   "displaced people",
+   "displacement camp",
+   "idp camp",
+   "refugee camp",
+   "tent shelter"
+  ],
+  "idea": "Two simple tents stand together to represent a camp for displaced people.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "airstrike.svg",
+  "name": "Airstrike",
+  "tags": [
+   "aerial attack",
+   "air attack",
+   "airstrike",
+   "airstrike event",
+   "bomb",
+   "bombing",
+   "fighter jet"
+  ],
+  "idea": "A top-down fighter jet releases a bomb toward a burst of impact marks.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "military-hq.svg",
+  "name": "Military HQ",
+  "tags": [
+   "army command",
+   "command center",
+   "command post",
+   "headquarter",
+   "military base",
+   "military headquarter"
+  ],
+  "idea": "A command building with a rooftop radio mast and signal waves marks a military headquarters.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "trade.svg",
+  "name": "Trade",
+  "tags": [
+   "cargo",
+   "commerce",
+   "container ship",
+   "merchant ship",
+   "shipping",
+   "trade",
+   "trading"
+  ],
+  "idea": "A side-view container ship carries stacked cargo across the water, representing trade.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "civilian-centres.svg",
+  "name": "Civilian centres",
+  "tags": [
+   "city",
+   "civilian center",
+   "civilian centre",
+   "populated place",
+   "residential area",
+   "settlement",
+   "town",
+   "urban area"
+  ],
+  "idea": "Three neighboring homes form a simple cluster representing a populated civilian settlement.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "journalists.svg",
+  "name": "Journalists",
+  "tags": [
+   "correspondent",
+   "journalist",
+   "media",
+   "news",
+   "press",
+   "reporter",
+   "reporting"
+  ],
+  "idea": "A handheld reporter’s microphone with a blank mic flag represents journalists and news reporting.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "civilians.svg",
+  "name": "Civilians",
+  "tags": [
+   "civilian",
+   "community",
+   "noncombatant",
+   "people",
+   "population",
+   "resident"
+  ],
+  "idea": "A small group of ordinary people standing together, represented without military or official symbols.",
+  "source": "generated",
+  "reviewed": false
  }
 ]

@@ -1,9 +1,11 @@
 from langgraph.graph import StateGraph, START, END
 from storysmith_agent.state import ReelState
-from storysmith_agent.nodes import make_brief, make_research ,write_script, record_voice, after_voice, make_storyboard, make_icons, make_video, make_scorecard
+from storysmith_agent.nodes import find_news, pick_news, start_with, make_brief, make_research ,write_script, record_voice, after_voice, make_storyboard, make_icons, make_video, make_scorecard
 from storysmith_agent.models import Script
 
 builder = StateGraph(ReelState)
+builder.add_node("Scout", find_news)
+builder.add_node("Pick", pick_news)
 builder.add_node("Brief", make_brief)
 builder.add_node("Research", make_research)
 builder.add_node("Script", write_script)
@@ -13,7 +15,9 @@ builder.add_node("Icons", make_icons)
 builder.add_node("Render", make_video)
 builder.add_node("Scorecard", make_scorecard)
 
-builder.add_edge(START, "Brief")
+builder.add_conditional_edges(START, start_with, {"Scout": "Scout", "Brief": "Brief"})
+builder.add_edge("Scout", "Pick")
+builder.add_edge("Pick", "Brief")
 builder.add_edge("Brief", "Research")
 builder.add_edge("Research", "Script")
 builder.add_edge("Script", "Voice-over")

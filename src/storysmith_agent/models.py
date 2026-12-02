@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal, Union
 
 from pydantic import BaseModel, Field
@@ -5,6 +6,35 @@ from pydantic import BaseModel, Field
 from storysmith_agent import style
 
 StyleName = Literal[tuple(style.names())]   # one per file in styles/
+
+
+# ---------- scout: news items, how the LLM scored them, and the ranked proposals ----------
+
+class NewsItem(BaseModel):
+    """One item from a news feed, copied as the feed gives it: the LLM never changes it."""
+    id: str
+    source: str
+    title: str
+    summary: str
+    link: str
+    published: datetime
+
+
+class Subject(BaseModel):
+    id: str = Field(description="the id of the news item, copied exactly, e.g. bbc-3")
+    title: str = Field(description="the news title")
+    theme_fit: int = Field(ge=1, le=5, description="how well it fits our theme, using the scale in the instructions")
+    importance: int = Field(ge=1, le=5, description="how much it matters, using the scale in the instructions")
+    has_background: int = Field(ge=1, le=5, description="how much of a story there is behind it to explain, using the scale in the instructions")
+    places: list[str] = Field(description="countries, regions, cities, seas or straits the story happens in, by their common English name")
+    reason: str = Field(description="one sentence on why this would or would not make a good reel")
+
+
+class Proposal(BaseModel):
+    """One ranked suggestion: the feed item, the LLM's scores for it, and the overall score computed in code."""
+    score: float
+    subject: Subject
+    item: NewsItem
 
 
 class Brief(BaseModel):

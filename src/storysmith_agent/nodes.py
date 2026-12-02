@@ -4,12 +4,15 @@ from storysmith_agent.agents.writer import execute_writer
 from storysmith_agent.agents.research import execute_research
 from storysmith_agent.agents.storyboard import execute_storyboard
 from storysmith_agent.agents.icons import execute_icons
+from storysmith_agent.agents.scout import execute_scout
 import json
 import math
 import os
 import re
 from datetime import datetime
 from pathlib import Path
+
+from langgraph.types import interrupt
 
 from storysmith_agent import scorecard
 from storysmith_agent.production import caption_report, concat_audio, voice_over, word_count
@@ -42,7 +45,38 @@ def audio_dir(state: ReelState) -> Path:
     return Path("output/graph") / slug(state.idea) / "audio"
 
 
+def find_news(state: ReelState) -> dict:
+    """Scout: today's news, scored and ranked, for you to choose from in Pick."""
+    return {"proposals": execute_scout()}
+
+
+def pick_news(state: ReelState) -> dict:
+    """Pick: pauses the run and shows you the proposals; resume with the number of the one to make a reel about.
+
+    The node runs again from the top on resume, so nothing before `interrupt` may be costly or have side effects.
+    """
+    options = [{"number": n, "title": p.item.title, "score": round(p.score, 1), "places": p.subject.places,
+                "reason": p.subject.reason, "published": p.item.published.isoformat(), "link": p.item.link}
+               for n, p in enumerate(state.proposals, start=1)]
+    question = f"Which news should the reel be about? Answer with a number from 1 to {len(options)}."
+    while True:
+        answer = interrupt({"question": question, "options": options})
+        if str(answer).strip().isdigit() and 1 <= int(answer) <= len(options):
+            break
+        question = f"{answer!r} is not a number from 1 to {len(options)}. Which news should the reel be about?"
+    chosen = state.proposals[int(answer) - 1].item
+    return {"news": chosen, "idea": chosen.title}
+
+
+def start_with(state: ReelState) -> str:
+    """No idea given -> Scout finds today's news for you to pick from. An idea -> straight to Brief."""
+    return "Brief" if state.idea.strip() else "Scout"
+
+
 def make_brief(state: ReelState) -> dict:
+    if not state.idea.strip():
+        raise ValueError("Brief got no idea. When the run pauses at Pick, answer with a number through the "
+                         "interrupt's Resume (not by editing the state), or start the run with an idea.")
     run_id = datetime.now().strftime("%Y-%m-%d_%H%M%S")
     brief = execute_brief(state.idea, state.style)
     (run_dir(state.idea, run_id) / "brief.json").write_text(brief.model_dump_json(indent=2))
