@@ -347,6 +347,208 @@ def draw_definition(d, v, local, words):
     centered_lines(d, v.meaning, font(56), 880, W / 2, 1010, fade(TEXT, b), 72)
 
 
+def word_times(text: str, words: list, fallback: float) -> list[float]:
+    """When each word of `text` is spoken (its first token, "Morocco-Algeria" being two); evenly from `fallback`
+    when the text is not found in the narration."""
+    start = spoken_at(text, words, None)
+    heard = [w[1] for w in words for _ in norm(w[0]).split()]
+    tokens = [len(norm(w).split()) or 1 for w in text.split()]
+    if start is None or start not in heard:
+        return [fallback + 0.22 * k for k in range(len(tokens))]
+    i, out = heard.index(start), []
+    for n in tokens:
+        out.append(heard[min(i, len(heard) - 1)])
+        i += n
+    return out
+
+
+def number_in(text: str) -> float | None:
+    """The first number in a value: "40%" -> 40, "1,200 troops" -> 1200."""
+    m = re.search(r"\d[\d,]*(\.\d+)?", text)
+    return float(m.group().replace(",", "")) if m else None
+
+
+def draw_quote(d, v, local, words):
+    """A big quotation mark, then the words appearing one by one as the narrator says them, then who said it."""
+    f, line_h = font(64, italic=True, weight=600), 84
+    lines = wrap(v.quote, f, 860)
+    times = word_times(v.quote, words, 0.2)
+    top = 900 - (len(lines) * line_h + 110) / 2
+    d.text((150, top - 40), "“", font=font(240, True), fill=fade(ACC, shown(local, times[0])), anchor="lm")
+    k, y = 0, top + 70
+    for line in lines:
+        ws, sp = line.split(), f.getlength(" ")
+        x = (W - (sum(f.getlength(w) for w in ws) + sp * (len(ws) - 1))) / 2
+        for w in ws:
+            a = said(local, times[min(k, len(times) - 1)], 0.25)
+            d.text((x, y + (1 - a) * 14), w, font=f, fill=fade(TEXT, a), anchor="lm")
+            x += f.getlength(w) + sp
+            k += 1
+        y += line_h
+    t_speaker = spoken_at(v.speaker, words, times[-1] + 0.3)
+    a = said(local, min(t_speaker, times[-1] + 0.3))
+    sf = fit(v.speaker, 50, 860)
+    d.line([(W / 2 - 40, y + 30), (W / 2 + 40, y + 30)], fill=fade(ACC, a), width=5)
+    d.text((W / 2, y + 90 + (1 - a) * 14), v.speaker, font=sf, fill=fade(ACC, a), anchor="mm")
+
+
+def draw_document(d, v, local, words):
+    """A sheet with a folded corner: the document's name as its title, then the points it makes, each appearing when
+    it is said. Used instead of flying the map to where a document was signed."""
+    tf, pf, pl = font(58, True), font(46), 60
+    title_lines = wrap(v.name, tf, 640)
+    point_lines = [wrap(p, pf, 600) for p in v.points]
+    h = 90 + 70 * len(title_lines) + 50 + sum(pl * len(ls) + 36 for ls in point_lines) + 40
+    x0, x1, top = 160, W - 160, 900 - h / 2
+    t_name = spoken_at(v.name, words, 0.2)
+    a = shown(local, t_name)
+    rise = (1 - ease(appear(local, t_name - 0.3, 0.5))) * 40
+    top += rise
+    fold = 70
+    d.polygon([(x0, top), (x1 - fold, top), (x1, top + fold), (x1, top + h), (x0, top + h)],
+              fill=fade(PANEL, a), outline=fade(DIM, a), width=3)
+    d.polygon([(x1 - fold, top), (x1 - fold, top + fold), (x1, top + fold)], fill=fade(DIM, a))
+    y = top + 90
+    ta = said(local, t_name)
+    for ln in title_lines:
+        d.text((x0 + 60, y), ln, font=tf, fill=fade(ACC, ta), anchor="lm")
+        y += 70
+    d.line([(x0 + 60, y - 10), (x0 + 60 + 160 * ease(appear(local, t_name + 0.2, 0.5)), y - 10)], fill=ACC, width=5)
+    y += 50
+    for k, (p, lines) in enumerate(zip(v.points, point_lines)):
+        pa = said(local, spoken_at(p, words, t_name + 0.8 + 0.8 * k))
+        d.rounded_rectangle([x0 + 60, y - 12, x0 + 80, y + 8], radius=4, fill=fade(ACC, pa))
+        for j, ln in enumerate(lines):
+            d.text((x0 + 110 + (1 - pa) * 16, y + j * pl), ln, font=pf, fill=fade(TEXT, pa), anchor="lm")
+        y += pl * len(lines) + 36
+
+
+def draw_reactions(d, v, local, words):
+    """One row per actor: its name in a chip, an arrow, and how it reacted, each appearing as it is said."""
+    n, rh, gap = len(v.reactions), 150, 44
+    block = n * rh + (n - 1) * gap + (130 if v.topic else 0)
+    y = 900 - block / 2
+    if v.topic:
+        a = said(local, spoken_at(v.topic, words, 0.2))
+        tf = fit(v.topic, 56, 900)
+        d.text((W / 2, y + 40 + (1 - a) * 14), v.topic, font=tf, fill=fade(TEXT, a), anchor="mm")
+        half = tf.getlength(v.topic) / 2 * ease(appear(local, spoken_at(v.topic, words, 0.2) + 0.2, 0.5))
+        d.line([(W / 2 - half, y + 92), (W / 2 + half, y + 92)], fill=ACC, width=5)
+        y += 130
+    for k, r in enumerate(v.reactions):
+        t_actor = spoken_at(r.actor, words, 0.4 + 1.0 * k)
+        t_react = max(spoken_at(r.reaction, words, t_actor + 0.5), t_actor)
+        a, ra = shown(local, t_actor), said(local, t_react)
+        cy = y + rh / 2
+        d.rounded_rectangle([90, y, 470, y + rh], radius=26, fill=fade(PANEL, a), outline=fade(DIM, a), width=4)
+        centered_lines(d, r.actor, fit(r.actor, 46, 330), 340, 280, cy, fade(TEXT, said(local, t_actor)), 52)
+        grow = ease(appear(local, t_react - 0.2, 0.4))
+        if grow > 0:
+            d.line([(495, cy), (495 + 70 * grow, cy)], fill=ACC, width=6)
+            d.polygon([(495 + 70 * grow, cy - 18), (495 + 70 * grow, cy + 18), (525 + 70 * grow, cy)], fill=ACC)
+        lines = wrap(r.reaction, font(52, True), W - 90 - 600)
+        for j, ln in enumerate(lines[:2]):
+            d.text((600 + (1 - ra) * 16, cy + (j - (len(lines[:2]) - 1) / 2) * 62), ln, font=font(52, True),
+                   fill=fade(ACC, ra), anchor="lm")
+        y += rh + gap
+
+
+def draw_change(d, v, local, words):
+    """Two bars, before and after: the later one grows (or shrinks) from the earlier one's height as it is said,
+    with an arrow up or down between them."""
+    t_label = spoken_at(v.label, words, 0.2)
+    t_before = spoken_at(v.before, words, t_label + 0.4)
+    t_after = max(spoken_at(v.after, words, t_before + 0.8), t_before + 0.3)
+    a = said(local, t_label)
+    centered_lines(d, v.label, font(54, True), 900, W / 2, 500 + (1 - a) * 14, fade(TEXT, a), 66)
+    b, af = number_in(v.before), number_in(v.after)
+    if b is not None and af is not None and max(b, af) > 0:
+        hb, ha = (max(40, 520 * x / max(b, af)) for x in (b, af))
+    else:
+        hb, ha = (260, 520) if v.direction == "up" else (520, 260)
+    base, bw = 1300, 230
+    d.line([(150, base), (W - 150, base)], fill=DIM, width=4)
+    grow_b = ease(appear(local, t_before, 0.6))
+    h_before = hb * grow_b
+    d.rounded_rectangle([330 - bw / 2, base - h_before, 330 + bw / 2, base], radius=14, fill=fade(MUTED, shown(local, t_before)))
+    d.text((330, base - h_before - 50), v.before, font=fit(v.before, 76, 300), fill=fade(TEXT, said(local, t_before)), anchor="mm")
+    k = ease(appear(local, t_after, 0.8))
+    h_after = hb * grow_b + (ha - hb * grow_b) * k if local >= t_after else 0
+    if h_after > 0:
+        d.rounded_rectangle([750 - bw / 2, base - h_after, 750 + bw / 2, base], radius=14, fill=ACC)
+        d.text((750, base - h_after - 56), v.after, font=fit(v.after, 92, 320), fill=fade(ACC, said(local, t_after)),
+               anchor="mm")
+    if k > 0:   # the arrow between the bars, pointing the way it went
+        y_mid = base - max(hb, ha) / 2 - 40
+        dy = -1 if v.direction == "up" else 1
+        x_end = 470 + 140 * k
+        d.line([(470, y_mid - dy * 40), (x_end, y_mid + dy * 40 * (2 * k - 1))], fill=ACC, width=8)
+        tip = (x_end + 10, y_mid + dy * 40 * (2 * k - 1) + dy * 6)
+        d.polygon([(tip[0] - 34, tip[1] - dy * 4), (tip[0] - 6, tip[1] - dy * 34), tip], fill=ACC)
+
+
+def draw_claim_check(d, v, local, words):
+    """The claim on top, then what contradicts it below, linked by a line. Both are shown with the same weight: the
+    reel reports what the beat says, it never stamps a claim true or false."""
+    f, line_h = font(54, True), 68
+    boxes = []
+    for who, text, outline in [(v.claimed_by, v.claim, DIM), (v.countered_by, v.counter, ACC)]:
+        lines = wrap(text, f, 760)
+        h = 60 + (60 if who else 0) + line_h * len(lines) + 30
+        boxes.append((who, text, lines, h, outline))
+    gap = 130
+    y = 900 - (boxes[0][3] + gap + boxes[1][3]) / 2
+    t_claim = spoken_at(v.claim, words, 0.2)
+    t_counter = max(spoken_at(v.counter, words, t_claim + 1.5), t_claim + 0.4)
+    for k, (who, text, lines, h, outline) in enumerate(boxes):
+        t = t_claim if k == 0 else t_counter
+        a, ta = shown(local, t), said(local, t)
+        d.rounded_rectangle([110, y, W - 110, y + h], radius=26, fill=fade(PANEL, a), outline=fade(outline, a), width=4)
+        ty = y + 60
+        if who:
+            wa = said(local, min(spoken_at(who, words, t), t))
+            d.text((W / 2, ty), who.upper(), font=fit(who.upper(), 36, 760), fill=fade(ACC if k else MUTED, wa), anchor="mm")
+            ty += 60
+        for ln in lines:
+            d.text((W / 2, ty + (1 - ta) * 12), ln, font=f, fill=fade(TEXT, ta), anchor="mm")
+            ty += line_h
+        if k == 0:   # the link down to the counter, drawn as it is said
+            grow = ease(appear(local, t_counter - 0.5, 0.5))
+            if grow > 0:
+                d.line([(W / 2, y + h + 10), (W / 2, y + h + 10 + (gap - 20) * grow)], fill=ACC, width=6)
+                cy = y + h + gap / 2
+                d.polygon([(W / 2, cy - 18), (W / 2 + 18, cy), (W / 2, cy + 18), (W / 2 - 18, cy)], fill=fade(ACC, grow))
+        y += h + gap
+
+
+def draw_ranking(d, v, local, words):
+    """Horizontal bars in the order the beat ranks them, each growing as its name is said; sized by the values when
+    all are spoken, otherwise by rank."""
+    n, row = len(v.items), 150
+    top = 900 - (n * row + (110 if v.title else 0)) / 2
+    if v.title:
+        a = said(local, spoken_at(v.title, words, 0.2))
+        centered_lines(d, v.title, font(52, True), 900, W / 2, top + 30 + (1 - a) * 14, fade(TEXT, a), 64)
+        top += 110
+    values = [number_in(it.value) if it.value else None for it in v.items]
+    biggest = max((x for x in values if x), default=0)
+    sizes = ([max(0.08, x / biggest) for x in values] if biggest and all(x is not None for x in values)
+             else [1 - 0.16 * k for k in range(n)])
+    x0, full = 230, W - 230 - 290       # room after the longest bar for its value
+    for k, it in enumerate(v.items):
+        t = spoken_at(it.name, words, 0.5 + 0.8 * k)
+        y = top + k * row
+        a, ta = shown(local, t), said(local, t)
+        d.ellipse([110, y + 36, 186, y + 112], fill=fade(ACC if k == 0 else DIM, a))
+        d.text((148, y + 74), str(k + 1), font=FONTS["num"], fill=fade(BG if k == 0 else TEXT, a), anchor="mm")
+        d.text((x0, y + 40), it.name, font=fit(it.name, 44, full), fill=fade(TEXT, ta), anchor="lm")
+        length = full * sizes[k] * ease(appear(local, t, 0.7))
+        d.rounded_rectangle([x0, y + 72, x0 + max(length, 1), y + 116], radius=10, fill=fade(ACC if k == 0 else MUTED, a))
+        if it.value:
+            va = said(local, spoken_at(it.value, words, t))
+            d.text((x0 + length + 18, y + 94), it.value, font=font(40, True), fill=fade(ACC, va), anchor="lm")
+
+
 # ---------- maps: a full-frame 3D globe, with a camera that flies between map scenes ----------
 # Colors follow style_guide.md: the accent means the subject only; other countries are muted; water is blue.
 SPACE, OCEAN, LAND, BORDER, GRID = (7, 8, 20), (17, 20, 46), (44, 42, 82), (86, 80, 140), (34, 36, 74)
@@ -490,6 +692,11 @@ def background_layers(scenes: list[Scene], voice: Voice | None) -> set:
             if re.search(rf"\b(?:{words})\b", said) or kinds & LAYER_PLACES[layer]}
 
 
+def reel_places(scenes, subject_place) -> list:
+    """Every place the reel's map scenes show, and its subject."""
+    return [p for sc in scenes if sc.visual.kind == "map" for _, p in map_places(sc.visual)] + [subject_place]
+
+
 def plan_maps(scenes: list[Scene], starts: list[float], total: float, subject: str = "",
               parties: list[str] = (), disputed: list[str] = (), voice: Voice | None = None,
               actors: list[str] = ()) -> MapPlan:
@@ -605,7 +812,7 @@ def plan_maps(scenes: list[Scene], starts: list[float], total: float, subject: s
         if y is not None:
             first[y] = min(at, first.get(y, at))
     return MapPlan(subject_place, labels, cameras, gaps, straits, party_colors, disputed_places, introduced, starts,
-                   named, actor_times, maps.convention_note(), question, eras, events, sorted(first.items()),
+                   named, actor_times, maps.convention_note(reel_places(scenes, subject_place)), question, eras, events, sorted(first.items()),
                    background_layers(scenes, voice))
 
 
@@ -877,6 +1084,46 @@ def label(d, text, anchor, kind, scale, taken, leader_from=None, flag=None):
 def overlap_area(box, taken) -> float:
     return sum(max(0, min(box[2], o[2]) - max(box[0], o[0])) * max(0, min(box[3], o[3]) - max(box[1], o[1]))
                for o in taken)
+
+
+SPOT_DIM = 0.55        # how dark the map gets around a city the beat is about
+SPOT_R = 120           # spotlight radius (px) around a town with no known built-up area
+SPOT_MAX = 3           # more cities than this in one scene: no spotlight (it would dim the story, not focus it)
+SPOT_ZOOM = 1.5        # the camera must be at least this close (globe radius / frame width): on a globe, no dimming
+
+
+def draw_city_spotlight(d, cam, cities, lit, quiet):
+    """The cities a beat names stand out: the map around them dims to a soft-edged hole, and each city's built-up
+    area (maps.urban_area) is outlined, like a region. A town with no known area gets a round hole only."""
+    cx, cy = W / 2, MAP_CY
+    holes, outlines = [], []
+    for p in cities:
+        x, y, visible = cam.xy(*p.point, cx, cy)
+        if not visible:
+            continue
+        r = SPOT_R
+        for ring in maps.urban_area(p.name):
+            rx, ry, rv = cam.project(np.radians(np.array(ring)), cx, cy)
+            if rv.all():
+                size = float(np.max(np.hypot(rx - x, ry - y)))
+                if size >= 12:           # big enough on screen to read as a shape, not a smudge under the dot
+                    outlines.append((path_of(rx, ry), lit[p.name]))
+                r = max(SPOT_R, min(0.42 * W, size + 45))
+        holes.append((x, y, r, lit[p.name]))
+    k = max((h[3] for h in holes), default=0.0) * (1 - quiet)
+    if holes and len(holes) <= SPOT_MAX and cam.radius >= SPOT_ZOOM * W and k > 0:
+        dim = skia.Path()
+        dim.setFillType(skia.PathFillType.kEvenOdd)
+        dim.addRect(skia.Rect.MakeLTRB(-200, -200, W + 200, H + 200))   # past the frame: the soft edge stays outside
+        for x, y, r, _ in holes:
+            dim.addCircle(x, y, r)
+        shade = skia.Paint(AntiAlias=True, Color=skia.Color(*BG, int(255 * SPOT_DIM * k)))
+        shade.setMaskFilter(skia.MaskFilter.MakeBlur(skia.BlurStyle.kNormal_BlurStyle, 28))   # a soft edge
+        d.c.drawPath(dim, shade)
+    for path, a in outlines:
+        a *= 1 - quiet
+        d.c.drawPath(path, paint(ACC + (int(55 * a),)))
+        d.c.drawPath(path, stroke(ACC + (int(235 * a),), 3, glow=6))
 
 
 def draw_focus(d, cam, p, k, local):
@@ -1479,6 +1726,9 @@ def draw_map(d, v, cam, local, words, plan: MapPlan, gap=None, first_scene=False
                 if hv:
                     d.c.drawCircle(hx, hy, 12, paint(CITY, glow=6))
 
+    # cities: a spotlight (the map dims around them), their built-up area outlined, then the dot below
+    draw_city_spotlight(d, cam, [p for _, p in places if p.type == "city" and lit[p.name] > 0], lit, quiet)
+
     # cities and straits: a dot with a pulsing ring
     for name, p in places:
         if p.type in ("city", "strait", "border") and lit[p.name] > 0:
@@ -1642,7 +1892,9 @@ def draw_map(d, v, cam, local, words, plan: MapPlan, gap=None, first_scene=False
 
 
 DRAW = {"text_card": draw_text_card, "steps": draw_steps, "compare": draw_compare, "big_number": draw_big_number,
-        "cause_effect": draw_cause_effect, "timeline": draw_timeline, "cycle": draw_cycle, "definition": draw_definition}
+        "cause_effect": draw_cause_effect, "timeline": draw_timeline, "cycle": draw_cycle, "definition": draw_definition,
+        "quote": draw_quote, "document": draw_document, "reactions": draw_reactions, "change": draw_change,
+        "claim_check": draw_claim_check, "ranking": draw_ranking}
 
 
 # ---------- layout (style_guide.md: vertical phone video, platform bars at the top and bottom) ----------
@@ -2060,8 +2312,9 @@ def count_marks(words: tuple) -> list:
     at = lambda offset: toks[max(k for k, s0 in enumerate(starts) if s0 <= offset)][1]
     nouns = "|".join(sorted(COUNT_NOUNS, key=len, reverse=True))
     marks = []
-    for m in re.finditer(r"#(\d+) (?:in favou?r|for|yes)[ ,]+(?:and )?(?:with )?#(\d+) (?:against|no)"
-                         r"(?:[ ,]+(?:and )?(?:with )?#(\d+) (?:abstentions?|abstained|abstaining))?", text):
+    v = r"(?:votes? |members? |lawmakers? |countries )?"   # "141 votes in favor", "5 members against"
+    for m in re.finditer(rf"#(\d+) {v}(?:in favou?r|for|yes)[ ,]+(?:and )?(?:with )?#(\d+) {v}(?:against|no)"
+                         rf"(?:[ ,]+(?:and )?(?:with )?#(\d+) {v}(?:abstentions?|abstained|abstaining))?", text):
         groups = [int(g) for g in m.groups() if g]
         marks.append((at(m.start()), "grid", sum(groups), groups, "votes", VOTE_SIDES[:len(groups)]))
     for m in re.finditer(r"#(\d+) votes? to #(\d+)\b", text):

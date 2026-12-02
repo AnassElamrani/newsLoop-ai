@@ -58,7 +58,7 @@ Prefer specific places (a strait, a city, a country) over a whole ocean or conti
 A PLACE NAME IS NOT ALWAYS A PLACE IN THE STORY: a place that only names an agreement, a meeting, a plan or a source
 ("the Oslo agreement", "a U.S. framework", "the Camp David talks", "a Geneva report") is not where the story
 happens. Never fly the map there: show the places the agreement or source is ABOUT (named in the beat or already on
-the map), or use another visual.
+the map), or use another visual (document, when the beat says what the agreement does).
 NAMED REGIONS: the map knows these groups of countries and lights all their countries together: {groups}. Use
 them exactly as the beat says them. A region the map does not know is dropped: then show the countries the beat
 names in it instead, or the continent it belongs to.
@@ -74,7 +74,21 @@ Other visuals, for beats that name no place:
 - steps: 2-4 things that happen one after another in time. Never for directions or a list of facts.
 - compare: two sides, ONLY when the beat names both sides AND says something different about each; the points
   must not just repeat the titles.
+- quote: the beat reports what a named person or body said or wrote ("Xi vowed 'firm support'", "the UN said
+  ..."). The speaker and their words, copied from the beat.
+- document: the beat names an agreement, treaty, law, resolution or report AND says what it does or says
+  ("the Oslo accords created ..."). Its name and 1-3 points from the beat.
+- reactions: 2-4 actors respond differently to the same thing ("Paris welcomed it, Algiers condemned it").
+  Each actor with its reaction. When they react the same way, it is one statement: text_card.
+- change: a number before and after, both said with digits ("from 40% to 12%", "rose from 2 to 5 bases").
+  If only the direction is said ("prices soared"), it is not a change: text_card.
+- claim_check: the beat states a claim AND what contradicts it ("X says ..., but ..."), both in its own words.
+  Only when the beat itself gives both: never judge a claim yourself.
+- ranking: the beat ranks 2-5 items ("the top 3 buyers", "the largest, then ..."). In the order said; values
+  only if spoken.
 - text_card: one key statement. For the hook, the outro, or when nothing above fits.
+Pick by what the beat DOES. When several fit, prefer the more specific visual: change over big_number,
+reactions over compare, document or quote over text_card.
 
 THE MOST IMPORTANT RULE: every piece of text you write (heading, numbers, dates, labels, place names) must be
 copied word for word from that beat's own text (place names in borders, tags and actors may come from anywhere in
@@ -90,6 +104,8 @@ def execute_storyboard(script: Script, style_name: str = style.DEFAULT, log_path
     When places were not on the map or a map scene came out empty, the LLM gets one retry with what went wrong."""
     groups = ", ".join(maps.GROUPS) + " (also: " + ", ".join(maps.GROUP_ALIASES) + ")"
     system = SYSTEM_PROMPT.replace("{groups}", groups) + style.prompt_section("storyboard", style_name)
+    if maps.convention_prompt():
+        system += "\n\nMAP CONVENTION: " + maps.convention_prompt()
     messages = [("system", system), ("user", f"Narration beats:\n{script.model_dump_json(indent=2)}")]
     raw = storyboard_llm.invoke(messages)
     raw_json = raw.model_dump_json(indent=2)      # before validate(), which removes what it drops
@@ -174,6 +190,43 @@ def check_visual(v, ok, reel_ok=lambda name, where: False):
     elif v.kind == "definition":
         if not (ok(v.term, "term") & ok(v.meaning, "meaning")):
             return None
+    elif v.kind == "quote":
+        if not (ok(v.speaker, "speaker") & ok(v.quote, "quote")):
+            return None
+    elif v.kind == "document":
+        v.points = [x for x in v.points if ok(x, "document point")][:3]
+        if not (ok(v.name, "document") and v.points):
+            return None
+    elif v.kind == "reactions":
+        if v.topic and not ok(v.topic, "reaction topic"):
+            v.topic = ""
+        v.reactions = [r for r in v.reactions if ok(r.actor, "reacting actor") & ok(r.reaction, "reaction")][:4]
+        if len(v.reactions) < 2:
+            return None
+    elif v.kind == "change":
+        if not (re.search(r"\d", v.before) and re.search(r"\d", v.after)):
+            return None
+        if not (ok(v.before, "value before") & ok(v.after, "value after") & ok(v.label, "change label")):
+            return None
+        b, a = first_number(v.before), first_number(v.after)
+        if b is not None and a is not None and b != a:
+            v.direction = "up" if a > b else "down"     # the numbers decide, not the model
+    elif v.kind == "claim_check":
+        if v.claimed_by and not ok(v.claimed_by, "claimed by"):
+            v.claimed_by = ""
+        if v.countered_by and not ok(v.countered_by, "countered by"):
+            v.countered_by = ""
+        if not (ok(v.claim, "claim") & ok(v.counter, "counter")):
+            return None
+    elif v.kind == "ranking":
+        if not ok(v.title, "ranking title"):
+            v.title = ""
+        v.items = [it for it in v.items if ok(it.name, "ranked item")][:5]
+        for it in v.items:
+            if it.value and not (re.search(r"\d", it.value) and ok(it.value, "ranked value")):
+                it.value = ""
+        if len(v.items) < 2:
+            return None
     elif v.kind == "map":
         v.places = [p for p in v.places if ok(p, "place") and on_map(p, ok)]
         v.routes = [r for r in v.routes if ok(r.origin, "route start") and on_map(r.origin, ok)
@@ -216,6 +269,12 @@ def dedupe_notes(v, heading: str, log: list, beat_id: int):
         return True
     v.tags = [t for t in v.tags if first(t.text, "tag")]
     v.events = [e for e in v.events if first(f"{e.date} {e.label}", "event")]
+
+
+def first_number(text: str) -> float | None:
+    """The first number in a value: "40%" -> 40, "1,200 troops" -> 1200, "1.2 million" -> 1.2."""
+    m = re.search(r"\d[\d,]*(\.\d+)?", text)
+    return float(m.group().replace(",", "")) if m else None
 
 
 def on_map(name: str, ok) -> bool:
@@ -279,8 +338,15 @@ def validate(script: Script, raw: Storyboard) -> tuple[Storyboard, list[str]]:
         log.append(f"{what} {name!r} not in the narration or not on the map, dropped")
         return False
 
-    parties = [p for p in raw.parties if in_reel(p, "party")][:3]
-    disputed = [p for p in raw.disputed if in_reel(p, "disputed territory")]
+    def not_morocco(name: str, what: str) -> bool:
+        """The map shows Western Sahara as part of Morocco (maps.WESTERN_SAHARA): never a side or a hatched area."""
+        if maps.part_of_morocco(name):
+            log.append(f"{what} {name!r} is part of Morocco on this map, dropped")
+            return False
+        return True
+
+    parties = [p for p in raw.parties if in_reel(p, "party") and not_morocco(p, "party")][:3]
+    disputed = [p for p in raw.disputed if in_reel(p, "disputed territory") and not_morocco(p, "disputed territory")]
     subject = raw.subject if raw.subject and in_reel(raw.subject, "subject") else ""
     if subject and maps.find(subject).name in {maps.find(p).name for p in parties}:
         log.append(f"subject {subject!r} is one of the parties: a relationship has no single subject, dropped")

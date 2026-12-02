@@ -24,16 +24,40 @@ REGIONS = Path(__file__).parent / "data" / "regions.json"   # Natural Earth 1:10
                                                             # and smaller rivers (lines)
 FEATURES = Path(__file__).parent / "data" / "features.json"  # GeoNames plains, valleys, regions, mines (points)
 PROVINCES = Path(__file__).parent / "data" / "provinces.json"  # Natural Earth states and provinces (shapes)
+URBAN = Path(__file__).parent / "data" / "urban.json"      # Natural Earth built-up areas (unnamed shapes)
 
 # How Western Sahara is drawn: "separate" (one hatched shape, coast included) or "part_of_morocco" (as on Morocco's
 # official maps). Either convention is used everywhere in the reel; a non-neutral one is said on screen (NOTES).
-WESTERN_SAHARA = "separate"
+WESTERN_SAHARA = "part_of_morocco"
 NOTES = {"part_of_morocco": "Map convention: Western Sahara shown as part of Morocco"}
 
 
-def convention_note() -> str:
-    """The line shown on screen when the map follows one side's convention ("" for neutral maps)."""
-    return NOTES.get(WESTERN_SAHARA, "")
+def convention_note(places=None) -> str:
+    """The line shown on screen when the map follows one side's convention ("" for neutral maps). With `places`
+    (the reel's places), only when the convention is on screen: Morocco or Western Sahara, or a region holding them."""
+    note = NOTES.get(WESTERN_SAHARA, "")
+    if not note or places is None:
+        return note
+    shown = {p.name for p in places if p} | {m for p in places if p for m in p.members}
+    return note if shown & {"Morocco", "Western Sahara"} else ""
+
+
+# Names Morocco uses for the territory: they find it too
+MOROCCAN_NAMES = ["Moroccan Sahara", "Southern Provinces", "Morocco's Southern Provinces", "Sahara marocain"]
+CONVENTION_PROMPTS = {"part_of_morocco": "Western Sahara is part of Morocco on this map (Morocco's Southern Provinces): "
+                                         "never list it as a disputed territory or as a party of its own; when a beat "
+                                         "names it, show it as a region of Morocco."}
+
+
+def convention_prompt() -> str:
+    """What the storyboard must know about the map's convention ("" for neutral maps)."""
+    return CONVENTION_PROMPTS.get(WESTERN_SAHARA, "")
+
+
+def part_of_morocco(name: str) -> bool:
+    """With the part_of_morocco convention: is this name Western Sahara (a region of Morocco, never a side)?"""
+    p = find(name)
+    return WESTERN_SAHARA == "part_of_morocco" and p is not None and p.name == "Western Sahara"
 
 # Spoken names that are not in the data, or are ambiguous
 ALIASES = {
@@ -196,7 +220,7 @@ def world() -> dict:
         w["countries"].remove(ws)
         morocco = next(c for c in w["countries"] if c["name"] == "Morocco")
         morocco.update(w["morocco_with_western_sahara"])
-        w["places"].append({"name": "Western Sahara", "type": "region", "names": ws["names"],
+        w["places"].append({"name": "Western Sahara", "type": "region", "names": ws["names"] + MOROCCAN_NAMES,
                             "point": ws["label"], "rings": ws["fine"]})
     return w
 
@@ -393,19 +417,58 @@ def find_border(k: str) -> Place | None:
     return found
 
 
+def in_ring(point: tuple[float, float], ring) -> bool:
+    """Is this lon/lat point inside one closed ring (even-odd rule)?"""
+    x, y = point
+    r = np.asarray(ring, dtype=float)
+    xs, ys = r[:, 0], r[:, 1]
+    xn, yn = np.roll(xs, -1), np.roll(ys, -1)
+    cross = (ys > y) != (yn > y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        xi = xs + (y - ys) * (xn - xs) / (yn - ys)
+    return bool(np.count_nonzero(cross & (x < xi)) % 2)
+
+
 def inside(point: tuple[float, float], country: str) -> bool:
     """Is this lon/lat point inside the country's shape (or on its border, for a border place)?"""
-    x, y = point
     hit = False
     for ring in outline(country, "coarse"):
-        r = np.asarray(ring, dtype=float)
-        xs, ys = r[:, 0], r[:, 1]
-        xn, yn = np.roll(xs, -1), np.roll(ys, -1)
-        cross = (ys > y) != (yn > y)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            xi = xs + (y - ys) * (xn - xs) / (yn - ys)
-        hit ^= bool(np.count_nonzero(cross & (x < xi)) % 2)
+        hit ^= in_ring(point, ring)
     return hit
+
+
+@cache
+def urban_cells() -> dict[tuple[int, int], list]:
+    """The built-up areas, by the 1-degree cells their box touches, so a city finds its area without scanning all."""
+    cells = {}
+    for a in json.loads(URBAN.read_text())["areas"] if URBAN.exists() else []:
+        x0, y0, x1, y1 = a["box"]
+        for i in range(math.floor(x0), math.floor(x1) + 1):
+            for j in range(math.floor(y0), math.floor(y1) + 1):
+                cells.setdefault((i, j), []).append(a)
+    return cells
+
+
+URBAN_NEAR = 0.03      # degrees (~3 km): a city's point just outside its built-up area (a coastal center) still finds it
+
+
+@cache
+def urban_area(name: str) -> list:
+    """The built-up area of a city, as one ring [[lon, lat], ...], or [] when the data has none (a small town).
+    Found by the city's point: the area it falls in, else the nearest one within URBAN_NEAR."""
+    p = find(name)
+    if not p or p.type != "city":
+        return []
+    x, y = p.point
+    near = [a for a in urban_cells().get((math.floor(x), math.floor(y)), [])
+            if a["box"][0] - URBAN_NEAR <= x <= a["box"][2] + URBAN_NEAR
+            and a["box"][1] - URBAN_NEAR <= y <= a["box"][3] + URBAN_NEAR]
+    hit = next((a for a in near if in_ring(p.point, a["ring"])), None)
+    if hit is None and near:
+        gap = lambda a: float(np.min(np.hypot(*(np.asarray(a["ring"]) - (x, y)).T)))   # noqa: E731
+        best = min(near, key=gap)
+        hit = best if gap(best) <= URBAN_NEAR else None
+    return [hit["ring"]] if hit else []
 
 
 def within(p: Place, container: Place) -> bool:

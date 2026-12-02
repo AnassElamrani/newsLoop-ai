@@ -124,6 +124,65 @@ class Definition(BaseModel):
     meaning: str = Field(description="2-10 words copied EXACTLY from the beat's text that explain the term")
 
 
+class Quote(BaseModel):
+    kind: Literal["quote"]
+    speaker: str = Field(description="1-5 words copied EXACTLY from the beat's text: the person or body who said it")
+    quote: str = Field(description="3-16 words copied EXACTLY from the beat's text: what they said or wrote")
+
+
+class Document(BaseModel):
+    kind: Literal["document"]
+    name: str = Field(description="1-6 words copied EXACTLY from the beat's text: the agreement, treaty, law, "
+                                  "resolution or report")
+    points: list[str] = Field(description="1-3 phrases (2-8 words each) copied EXACTLY from the beat's text: what "
+                                          "the document does or says, in the order spoken")
+
+
+class Reaction(BaseModel):
+    actor: str = Field(description="1-4 words copied EXACTLY from the beat's text: a country, city, leader or body")
+    reaction: str = Field(description="1-4 words copied EXACTLY from the beat's text: how it responded "
+                                      "(welcomed it, condemned, called for talks)")
+
+
+class Reactions(BaseModel):
+    kind: Literal["reactions"]
+    topic: str = Field(description="0-5 words copied EXACTLY from the beat's text: what they react to; empty if "
+                                   "the beat does not name it")
+    reactions: list[Reaction] = Field(description="2-4 actors, in the order spoken")
+
+
+class Change(BaseModel):
+    kind: Literal["change"]
+    label: str = Field(description="1-6 words copied EXACTLY from the beat's text: what changed (oil exports, "
+                                   "its share of the vote)")
+    before: str = Field(description="The earlier value with digits, copied EXACTLY from the beat's text (40%, 1.2 "
+                                    "million)")
+    after: str = Field(description="The later value with digits, copied EXACTLY from the beat's text")
+    direction: Literal["up", "down"] = Field(description="up when the later value is bigger, down when smaller")
+
+
+class ClaimCheck(BaseModel):
+    kind: Literal["claim_check"]
+    claimed_by: str = Field(description="0-4 words copied EXACTLY from the beat's text: who makes the claim; empty "
+                                        "if not said")
+    claim: str = Field(description="3-12 words copied EXACTLY from the beat's text: the claim")
+    countered_by: str = Field(description="0-4 words copied EXACTLY from the beat's text: who or what contradicts "
+                                          "it; empty if not said")
+    counter: str = Field(description="3-12 words copied EXACTLY from the beat's text: what contradicts the claim")
+
+
+class RankItem(BaseModel):
+    name: str = Field(description="1-4 words copied EXACTLY from the beat's text")
+    value: str = Field(description="Its number with digits, copied EXACTLY from the beat's text; empty if not said")
+
+
+class Ranking(BaseModel):
+    kind: Literal["ranking"]
+    title: str = Field(description="1-6 words copied EXACTLY from the beat's text: what is ranked (the largest "
+                                   "buyers of Russian gas)")
+    items: list[RankItem] = Field(description="2-5 items, from first to last as the beat ranks them")
+
+
 class MapRoute(BaseModel):
     origin: str = Field(description="Place name copied EXACTLY from the beat's text: where it starts")
     destination: str = Field(description="Place name copied EXACTLY from the beat's text: where it goes")
@@ -211,7 +270,8 @@ class MapScene(BaseModel):
                                              "a thing")
 
 
-Visual = Union[TextCard, Steps, Compare, BigNumber, CauseEffect, Timeline, Cycle, Definition, MapScene]
+Visual = Union[TextCard, Steps, Compare, BigNumber, CauseEffect, Timeline, Cycle, Definition, Quote, Document,
+               Reactions, Change, ClaimCheck, Ranking, MapScene]
 
 
 class Scene(BaseModel):
