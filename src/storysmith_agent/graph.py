@@ -1,9 +1,9 @@
 from langgraph.graph import StateGraph, START, END
-from storysmith_agent.state import ReelState
+from storysmith_agent.state import ReelInput, ReelState
 from storysmith_agent.nodes import find_news, pick_news, start_with, make_brief, make_research ,write_script, record_voice, after_voice, make_storyboard, make_icons, make_video, make_scorecard
 from storysmith_agent.models import Script
 
-builder = StateGraph(ReelState)
+builder = StateGraph(ReelState, input_schema=ReelInput)   # a run starts from idea, style and theme only
 builder.add_node("Scout", find_news)
 builder.add_node("Pick", pick_news)
 builder.add_node("Brief", make_brief)
@@ -30,8 +30,8 @@ builder.add_edge("Scorecard", END)
 graph = builder.compile()
 
 
-def run(idea: str) -> Script:
-    final_state = graph.invoke({"idea": idea})  # returns a dict of the state's fields
+def run(idea: str, style: str | None = None, theme: str | None = None) -> Script:
+    final_state = graph.invoke({"idea": idea, "style": style, "theme": theme})  # returns a dict of the state's fields
     return final_state["script"]
 
 

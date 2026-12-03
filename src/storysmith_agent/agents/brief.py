@@ -12,7 +12,11 @@ to one angle a viewer can retell in one sentence: a surprise, a tension, a "why"
 "why the country with the most Muslims is not in the Middle East". Never "an overview" or "a broad look". The
 hook_idea sets up that angle, and key_questions all serve it: the reel answers one question well rather than listing
 facts about many.
-NEWS. When the idea is about a current event or a subject in the news, `format` is "news": the reel opens on the
+FORMAT FOLLOWS THE IDEA'S WORDING. "news" when the idea names an event or asks for news: a headline, something that
+happened or is happening ("Kim visits China", "Algeria closes its airspace"), or words like latest, news, this week,
+today, just. "explainer" when the idea names a subject, even a topical one ("algeria borders issues", "Morocco's
+World Cup 2030 challenges", "why Kashmir is disputed"): do not turn a subject into news.
+NEWS. In the news format, the reel opens on the
 latest event (research will find it and its date), then steps back to explain the subject behind it, then comes back
 to what the event changes. The angle is the question behind the event, never a recap of the headline. Among the
 key_questions: what exactly happened and when; why it happens (the background); what it changes or what comes next;
@@ -27,11 +31,18 @@ Pick `style`, the look of the reel, from this list (the description says when it
 brief_llm = llm.with_structured_output(Brief)
 
 
-def execute_brief(idea: str, forced_style: str | None = None) -> Brief:
+def execute_brief(idea: str, forced_style: str | None = None, forced_format: str | None = None) -> Brief:
+    """`forced_format`: set by code when the source already says what the idea is (a Scout headline is news). The
+    model is told before it writes, so the angle and key questions fit; otherwise it decides from the wording."""
     system = SYSTEM_PROMPT + style.prompt_section("brief") + PICK_STYLE + style.menu()   # rules read now
-    brief = brief_llm.invoke([("system", system), ("user", idea)])
+    user = idea
+    if forced_format:
+        user += f'\n\n(This idea is a {"news headline" if forced_format == "news" else "subject"}: `format` is "{forced_format}".)'
+    brief = brief_llm.invoke([("system", system), ("user", user)])
     if forced_style in style.names():   # chosen by the user: wins over the model's pick
         brief.style = forced_style
+    if forced_format:                   # known from the source: wins over the model's pick
+        brief.format = forced_format
 
     print("BRIEF :\n")
     print(brief.model_dump_json(indent=2))

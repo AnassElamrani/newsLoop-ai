@@ -30,12 +30,13 @@ URBAN = Path(__file__).parent / "data" / "urban.json"      # Natural Earth built
 # official maps). Either convention is used everywhere in the reel; a non-neutral one is said on screen (NOTES).
 WESTERN_SAHARA = "part_of_morocco"
 NOTES = {"part_of_morocco": "Map convention: Western Sahara shown as part of Morocco"}
+SHOW_CONVENTION_NOTE = False   # the convention is applied on every map; this says whether a line on screen states it
 
 
 def convention_note(places=None) -> str:
     """The line shown on screen when the map follows one side's convention ("" for neutral maps). With `places`
     (the reel's places), only when the convention is on screen: Morocco or Western Sahara, or a region holding them."""
-    note = NOTES.get(WESTERN_SAHARA, "")
+    note = NOTES.get(WESTERN_SAHARA, "") if SHOW_CONVENTION_NOTE else ""
     if not note or places is None:
         return note
     shown = {p.name for p in places if p} | {m for p in places if p for m in p.members}

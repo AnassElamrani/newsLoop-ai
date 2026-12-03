@@ -547,5 +547,50 @@
   "idea": "A small group of ordinary people standing together, represented without military or official symbols.",
   "source": "generated",
   "reviewed": false
+ },
+ {
+  "file": "grand-stadium.svg",
+  "name": "Grand Stadium",
+  "tags": [
+   "arena",
+   "football stadium",
+   "grand stadium",
+   "sports ground",
+   "sports venue",
+   "stadium"
+  ],
+  "idea": "A broad stadium bowl with a sweeping roof, tiered stands, and central entry gates.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "hotel.svg",
+  "name": "hotel",
+  "tags": [
+   "accommodation",
+   "hotel",
+   "inn",
+   "lodging",
+   "resort"
+  ],
+  "idea": "A simple hotel building with a peaked roof, rows of windows, and a central entrance.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "transport.svg",
+  "name": "Transport",
+  "tags": [
+   "freight",
+   "logistic",
+   "road transport",
+   "transport",
+   "transportation",
+   "trucking",
+   "vehicle"
+  ],
+  "idea": "A side-view freight truck with a box trailer and two wheels represents transport.",
+  "source": "generated",
+  "reviewed": false
  }
 ]

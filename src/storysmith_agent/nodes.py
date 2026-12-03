@@ -78,7 +78,8 @@ def make_brief(state: ReelState) -> dict:
         raise ValueError("Brief got no idea. When the run pauses at Pick, answer with a number through the "
                          "interrupt's Resume (not by editing the state), or start the run with an idea.")
     run_id = datetime.now().strftime("%Y-%m-%d_%H%M%S")
-    brief = execute_brief(state.idea, state.style)
+    # a news item picked from Scout is news by definition; a typed idea: Brief decides from its wording
+    brief = execute_brief(state.idea, state.style, forced_format="news" if state.news else None)
     (run_dir(state.idea, run_id) / "brief.json").write_text(brief.model_dump_json(indent=2))
     return {"brief": brief, "run_id": run_id}
 
@@ -147,7 +148,8 @@ def make_video(state: ReelState) -> dict:
     """Draws the reel. Gets the clips and word timings again from voice_over: they are cached, so this is free."""
     out = out_dir(state)
     voice = voice_over(state.script, audio_dir(state), state.brief.style)
-    video = render_reel(state.storyboard, voice, state.script.title, Path(state.narration), out, state.brief.style)
+    video = render_reel(state.storyboard, voice, state.script.title, Path(state.narration), out, state.brief.style,
+                        state.theme)
     return {"video": str(video)}
 
 

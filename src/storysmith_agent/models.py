@@ -1,11 +1,26 @@
 from datetime import datetime
-from typing import Literal, Union
+from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, WithJsonSchema
 
 from storysmith_agent import style
 
-StyleName = Literal[tuple(style.names())]   # one per file in styles/
+
+def one_of(kind: str, names: list[str]):
+    """A name that must be one of `names` (the files in styles/ or themes/), checked when the model is built."""
+    def check(value: str) -> str:
+        if value not in names:
+            raise ValueError(f"unknown {kind} {value!r}: use one of {', '.join(names)}")
+        return value
+    return check
+
+
+# A plain str for type checkers (the names are only known at run time, from the files); Pydantic checks the name, and
+# the JSON schema lists the choices (a front end builds its picker from it, the brief LLM picks from it).
+StyleName = Annotated[str, AfterValidator(one_of("style", style.names())),
+                      WithJsonSchema({"type": "string", "enum": style.names()})]
+ThemeName = Annotated[str, AfterValidator(one_of("theme", style.theme_names())),
+                      WithJsonSchema({"type": "string", "enum": style.theme_names()})]
 
 
 # ---------- scout: news items, how the LLM scored them, and the ranked proposals ----------
@@ -40,9 +55,11 @@ class Proposal(BaseModel):
 class Brief(BaseModel):
     original_idea: str = Field(description="The user's idea, unchanged")
     topic: str
-    format: Literal["news", "explainer"] = Field(description="news: the idea is about a current event or a subject "
-                                                         "in today's news; the reel starts from the latest event and "
-                                                         "explains the subject behind it. explainer: anything else")
+    format: Literal["news", "explainer"] = Field(description="news: the idea names an event or asks for news (a "
+                                                         "headline, something that happened, 'latest', 'this week'); "
+                                                         "the reel starts from that event and explains the subject "
+                                                         "behind it. explainer: the idea names a subject, however "
+                                                         "topical")
     angle: str = Field(description="The one story the reel tells, retellable in a sentence: a surprise, a tension, "
                                    "a 'why', or a claim it proves. Never 'an overview'. For news: the question "
                                    "behind the latest event (why it happens, what is at stake), not the headline")

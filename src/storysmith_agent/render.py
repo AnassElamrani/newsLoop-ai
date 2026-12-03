@@ -200,53 +200,251 @@ def draw_text_card(d, v, local, words):
         y += 110
 
 
+def fitted_font(texts, width, max_lines, sizes=(72, 66, 60, 54, 48, 44), weight=500):
+    """The biggest regular-weight font in which every text wraps to at most `max_lines` lines."""
+    for size in sizes:
+        f = font(size, weight=weight)
+        if all(len(wrap(t, f, width)) <= max_lines for t in texts):
+            return f
+    return font(sizes[-1], weight=weight)
+
+
 def draw_steps(d, v, local, words):
+    """A progress track: a rail through numbered discs. As each step is said its disc fills with the accent, the rail
+    fills down to it, and its words appear on a panel; earlier steps step back to grey (done), and all are full again
+    once the last one is said. No boxes around every step: the panel marks only the step being said."""
     n = len(v.steps)
-    bh, gap = 140, 56
-    top = 900 - (n * bh + (n - 1) * gap) / 2
-    times = [spoken_at(s, words, 0.3 + k * 0.8) for k, s in enumerate(v.steps)]
+    rail_x, text_x, x1, r = 150, 260, 1020, 46
+    f = fitted_font(v.steps, x1 - text_x - 40, 2, sizes=(88, 80, 72, 64, 58, 52, 46))
+    line_h = f.ascent * -1.22
+    rows = [len(wrap(st, f, x1 - text_x - 40)) * line_h + 96 for st in v.steps]
+    gap = 40
+    top = 900 - (sum(rows) + gap * (n - 1)) / 2
+    centers, y = [], top
+    for h in rows:
+        centers.append(y + h / 2)
+        y += h + gap
+    times = [spoken_at(st, words, 0.3 + k * 0.8) for k, st in enumerate(v.steps)]
     current = max([k for k, t in enumerate(times) if local >= t], default=-1)
-    for k, s in enumerate(v.steps):
-        a = shown(local, times[k])
-        y = top + k * (bh + gap) + (1 - a) * 30
-        active = k == current
-        d.rounded_rectangle([150, y, W - 150, y + bh], radius=24, fill=fade(ACTIVE if active else PANEL, a),
-                            outline=fade(ACC if active else DIM, a), width=4)
-        d.ellipse([180, y + bh / 2 - 34, 248, y + bh / 2 + 34], fill=fade(ACC if active else DIM, a))
-        d.text((214, y + bh / 2), str(k + 1), font=FONTS["num"], fill=fade(BG if active else TEXT, a), anchor="mm")
-        d.text((280, y + bh / 2), s, font=fit(s, 50, W - 150 - 280 - 30), fill=fade(TEXT, a), anchor="lm")
-        if k < n - 1:
-            d.line([(W / 2, y + bh + 8), (W / 2, y + bh + gap - 8)], fill=fade(DIM, a), width=4)
+    back = 1 - ease(appear(local, times[-1] + 1.0, 0.5))          # all said: every step full again
+    enter = hard_stop(appear(local, 0.05, 0.4))
+    # the rail, then its filled part growing down to the step being said
+    d.line([(rail_x, centers[0]), (rail_x, centers[-1])], fill=fade(DIM, enter), width=5)
+    if current >= 0:
+        k = ease(appear(local, times[current], 0.45))
+        prev_y = centers[max(0, current - 1)]
+        d.line([(rail_x, centers[0]), (rail_x, prev_y + (centers[current] - prev_y) * k)], fill=ACC, width=5)
+    for k, (st, cy, h) in enumerate(zip(v.steps, centers, rows)):
+        reached, a = local >= times[k], said(local, times[k])
+        if k == current:   # the step being said: a panel slides in behind it
+            pk = hard_stop(appear(local, times[k] - 0.05, 0.35)) * back
+            d.rounded_rectangle([rail_x - r - 22, cy - h / 2, x1 + (1 - pk) * 60, cy + h / 2], radius=24,
+                                fill=fade(PANEL, pk))
+        dot = pop(appear(local, times[k], 0.35)) if reached else 0.0
+        rr = r * (0.82 + 0.18 * dot) if reached else r * 0.82
+        d.ellipse([rail_x - rr, cy - rr, rail_x + rr, cy + rr], fill=fade(ACC if reached else BG, enter))
+        if not reached:
+            d.c.drawCircle(rail_x, cy, rr, paint(fade(DIM, enter), stroke=4))
+        d.text((rail_x, cy), str(k + 1), font=font(40, True), fill=fade(BG if reached else MUTED, enter), anchor="mm")
+        color = TEXT if (k == current or back < 1) else mix(MUTED, TEXT, 1 - back) if reached else TEXT
+        lines = wrap(st, f, x1 - text_x - 40)
+        ty = cy - (len(lines) - 1) * line_h / 2
+        for ln in lines:
+            d.text((text_x + (1 - a) * 18, ty), ln, font=f, fill=fade(color, a), anchor="lm")
+            ty += line_h
+
+
+COMPARE_LAYOUT = "split"   # compare cards: "split" (two halves meet on a seam) or "stance" (one card per side, verb tag)
+CARD_PLAN = None           # the reel's MapPlan while a frame is drawn (draw_frame sets it): parties' colors and flags
+
+
+def hard_stop(k):
+    """0 -> 1 fast, then a hard stop with no bounce: halves and cards slam into place."""
+    k = max(0.0, min(1.0, k))
+    return 1 - (1 - k) ** 5
+
+
+def compare_sides(v, words) -> list[dict]:
+    """Both sides of a compare: title, points, color, flag, and when each is said. A side that is a party of the reel
+    keeps its map color (the same side, the same color, in every scene); other sides take the party palette."""
+    sides, prev = [], 0.0
+    for k, (title, points) in enumerate([(v.left_title, v.left), (v.right_title, v.right)]):
+        p = maps.find(title)
+        plan = CARD_PLAN
+        color = (plan.parties.get(p.name) if plan and p else None) or PARTY_COLORS[k % len(PARTY_COLORS)]
+        flag = None
+        if FLAGS and p and p.type == "country" and not (plan and p.name in {q.name for q in plan.disputed}):
+            flag = icons.flag(p.name, FLAG_W * 2, FLAG_H * 2)
+        t_title = max(spoken_at(title, words, prev + 0.3), prev)
+        times, last = [], t_title
+        for pt in points:
+            last = max(spoken_at(pt, words, last + 0.6), last)
+            times.append(last)
+        sides.append({"title": title, "points": points, "color": color, "flag": flag, "t": t_title, "tp": times,
+                      "verb": verb_between(title, points[0] if points else "", words)})
+        prev = last
+    return sides
+
+
+def verb_between(title: str, point: str, words) -> str:
+    """The 1-2 words the narrator says between a side's name and its point ("Morocco WANTS autonomy"): the stance
+    card's verb tag. Copied from the narration, so it never adds a word; empty when there is no such short gap."""
+    # token by token, like spoken_at ("self-rule" and "Morocco's" are two tokens), each knowing its spoken word
+    heard = [(tok, n) for n, w in enumerate(words) for tok in norm(w[0]).split()]
+    t, p = norm(title).split(), norm(point).split()
+    if not t or not p:
+        return ""
+    toks = [h for h, _ in heard]
+    for i in range(len(toks) - len(t) + 1):
+        if toks[i:i + len(t)] == t:
+            for j in range(i + len(t), min(i + len(t) + 4, len(toks) - len(p) + 1)):
+                if toks[j:j + len(p)] == p:
+                    gap = [re.sub(r"[^\w'’-]", "", words[n][0]) for n in range(heard[i + len(t) - 1][1] + 1, heard[j][1])]
+                    return " ".join(g for g in gap if g) if 0 < len(gap) <= 2 else ""
+            break
+    return ""
+
+
+def side_focus(sides, k, local) -> float:
+    """1 for the side being talked about, about half for the other one; both back to full once everything is said."""
+    other = sides[1 - k]
+    if other["t"] <= sides[k]["t"]:          # the other side was first: this side is never dimmed for it
+        return 1.0
+    done = max([s["t"] for s in sides] + [t for s in sides for t in s["tp"]]) + 1.0
+    dim = ease(appear(local, other["t"], 0.3)) * (1 - ease(appear(local, done, 0.5)))
+    return 1 - 0.5 * dim
+
+
+def point_font(sides, width, bold=True, weight=0):
+    """One size for every point of the card: as big as the longest side allows (at most 3 lines per side)."""
+    for size in (80, 72, 64, 56, 50):
+        f = font(size, bold, weight=weight)
+        if all(sum(len(wrap(pt, f, width)) for pt in s["points"]) <= 3 for s in sides):
+            return f
+    return font(50, bold, weight=weight)
+
+
+def big_flag(d, img, x, y, alpha, scale=1.6):
+    """A side's flag on a compare card, bigger than on the map (the card is drawn smaller than the frame)."""
+    d.c.save()
+    d.c.translate(x, y)
+    d.c.scale(scale, scale)
+    draw_flag(d, img, 0, 0, alpha)
+    d.c.restore()
+    return FLAG_W * scale
 
 
 def draw_compare(d, v, local, words):
-    """Two equal columns, centered in the space between the heading and the captions. Panels are faintly there from
-    the start (the frame is never empty); each title and point appears when it is said, at full contrast."""
-    cw, gap = (W - 2 * 70 - 40) / 2, 40
-    tf, pf, line_h = font(54, True), font(60), 72
-    cols = []
-    for title, points, x in [(v.left_title, v.left, 70), (v.right_title, v.right, 70 + cw + gap)]:
-        title_lines = wrap(title, tf, cw - 50)[:3]
-        point_lines = [wrap(pt, pf, cw - 60) for pt in points]
-        h = 40 + 64 * len(title_lines) + sum(36 + line_h * len(ls) + 24 for ls in point_lines) + 30
-        cols.append((title, title_lines, points, point_lines, x, h))
-    top = 900 - max(c[5] for c in cols) / 2
-    for title, title_lines, points, point_lines, x, _ in cols:
-        t_title = spoken_at(title, words, 0.2)
-        th = 40 + 64 * len(title_lines)
-        d.rounded_rectangle([x, top, x + cw, top + th], radius=20, fill=fade(PANEL, shown(local, t_title)),
-                            outline=fade(ACC, shown(local, t_title)), width=4)
-        for j, ln in enumerate(title_lines):
-            d.text((x + cw / 2, top + 20 + 32 + j * 64), ln, font=tf, fill=fade(ACC, said(local, t_title)), anchor="mm")
-        y = top + th + 30
-        for k, (pt, lines) in enumerate(zip(points, point_lines)):
-            t_pt = spoken_at(pt, words, 0.6 + k * 0.6)
-            h = 36 + line_h * len(lines)
-            d.rounded_rectangle([x, y, x + cw, y + h], radius=16, fill=fade(PANEL, shown(local, t_pt)))
-            k_txt = said(local, t_pt)
-            for j, ln in enumerate(lines):
-                d.text((x + 30, y + 18 + j * line_h + (1 - k_txt) * 12), ln, font=pf, fill=fade(TEXT, k_txt), anchor="la")
-            y += h + 24
+    (draw_compare_stance if COMPARE_LAYOUT == "stance" else draw_compare_split)(d, v, local, words)
+
+
+def draw_compare_split(d, v, local, words):
+    """Two halves, one per side, stacked (the frame is tall) and inverted: the first dark (the panel), the second light,
+    so the two sides read as opposites at a glance. The first slams down from the top, the second up from the bottom;
+    they meet on a slanted seam where an accent badge stamps in. Each side: its name small and muted (its flag, and
+    its party color when it is a side of the reel), then its position big, both appearing as they are said. The side
+    being talked about stays bright, the other dims a little; everything is full again at the end."""
+    sides = compare_sides(v, words)
+    x0, x1, top, bottom, cy, slope, gap = 30, 1050, 200, 1600, 900, 50, 26
+    tx, width = x0 + 72, x1 - x0 - 144
+    pf = point_font(sides, width, bold=False, weight=500)
+    nf = font(46, weight=500)
+    line_h = pf.ascent * -1.22
+    light = mix(TEXT, BG, 0.13)                      # the light half: the theme's text color, a touch softer
+    looks = [  # (fill, name color, point color) for the dark half, then the light one
+        (PANEL, MUTED, TEXT),
+        (light, mix(BG, light, 0.42), mix(BG, light, 0.06)),
+    ]
+    party = {q for q in (CARD_PLAN.parties if CARD_PLAN else {})}
+    done = max([q["t"] for q in sides] + [u for q in sides for u in q["tp"]]) + 1.0   # all said: all full again
+    back = 1 - ease(appear(local, done, 0.5))
+
+    def block(s):           # height of a side's name and points: centered in its half
+        return 64 + sum(len(wrap(pt, pf, width)) for pt in s["points"]) * line_h + 20 * (len(s["points"]) - 1)
+    halves = [  # (outline, middle of the half's free space, entry direction)
+        ([(x0, top), (x1, top), (x1, cy - slope - gap), (x0, cy + slope - gap)], (top + cy - gap) / 2, -1),
+        ([(x0, cy + slope + gap), (x1, cy - slope + gap), (x1, bottom), (x0, bottom)], (cy + gap + bottom) / 2, 1),
+    ]
+    for k, (s, (outline, mid, direction)) in enumerate(zip(sides, halves)):
+        fill, name_color, point_color = looks[k]
+        p = maps.find(s["title"])
+        if p and p.name in party:                    # a side of the reel: its name in its map color
+            name_color = mix(s["color"], BG, 0.35) if k else mix(s["color"], TEXT, 0.25)
+        enter = hard_stop(appear(local, 0.05 + 0.15 * k, 0.38))
+        dy = direction * (1 - enter) * 780
+        focus = side_focus(sides, k, local)
+        clip = skia.Path()
+        clip.addPoly([skia.Point(x, y + dy) for x, y in outline], True)
+        d.c.save()
+        d.c.clipPath(clip, skia.ClipOp.kIntersect, True)
+        d.rounded_rectangle([x0, top + dy, x1, bottom + dy], radius=30, fill=fade(fill, enter))
+        d.c.restore()
+        text_top = mid - block(s) / 2 + dy
+        a = said(local, s["t"]) * focus
+        x, y = tx, text_top + 22 + (1 - said(local, s["t"])) * 12
+        if s["flag"] is not None:
+            x += big_flag(d, s["flag"], x, y, a, scale=1.3) + 16
+        d.text((x, y), s["title"], font=nf, fill=fade(name_color, a), anchor="lm")
+        y = text_top + 64
+        for j, (pt, t) in enumerate(zip(s["points"], s["tp"])):
+            pa = said(local, t)
+            older = 1 - 0.4 * ease(appear(local, s["tp"][j + 1], 0.3)) * back if j + 1 < len(s["tp"]) else 1.0
+            for ln in wrap(pt, pf, width):
+                d.text((tx, y + (1 - pa) * 16), ln, font=pf, fill=fade(point_color, pa * focus * older), anchor="la")
+                y += line_h
+            y += 20
+    # the badge on the seam: a solid accent disc with a two-way arrow, stamping down from big as the second half lands
+    k = appear(local, 0.42, 0.36)
+    if k > 0:
+        r, al = 52 * (2.2 - 1.2 * pop(k)), min(1.0, k * 3)
+        ring = appear(local, 0.5, 0.6)
+        if ring < 1:
+            d.c.drawCircle(540, cy, 52 * (1 + ring), paint(fade(ACC, 0.45 * (1 - ring)), stroke=4))
+        d.c.drawCircle(540, cy, r, paint(fade(ACC, al)))
+        u, ink = r / 52, fade(BG, al)
+        d.line([(540 - 17 * u, cy), (540 + 17 * u, cy)], fill=ink, width=5 * u)
+        for sgn in (-1, 1):
+            tip = 540 + sgn * 25 * u
+            d.polygon([(tip, cy), (tip - sgn * 13 * u, cy - 11 * u), (tip - sgn * 13 * u, cy + 11 * u)], fill=ink)
+
+
+def draw_compare_stance(d, v, local, words):
+    """One card per side, stacked: a bar in the side's color, its name (and flag), the verb the narrator uses for it
+    ("wants", "rejects") in the accent, then its position. The quietest compare: no "versus", only who says what."""
+    sides = compare_sides(v, words)
+    x0, x1, gap = 70, 1010, 70
+    pf = point_font(sides, x1 - x0 - 110)
+    line_h = pf.ascent * -1.25
+    heights = []
+    for s in sides:
+        lines = sum(len(wrap(pt, pf, x1 - x0 - 110)) for pt in s["points"])
+        heights.append(78 + (80 if s["verb"] else 0) + lines * line_h + 18 * (len(s["points"]) - 1) + 60)
+    y = 900 - (sum(heights) + gap) / 2
+    for k, (s, h) in enumerate(zip(sides, heights)):
+        enter = hard_stop(appear(local, 0.05 + 0.15 * k, 0.38))   # both cards land at once: the frame is never empty
+        dx = -(1 - enter) * 120
+        a0 = enter
+        focus = side_focus(sides, k, local)
+        d.rounded_rectangle([x0 + dx, y, x1 + dx, y + h], radius=26, fill=fade(mix(PANEL, s["color"], 0.10), a0))
+        d.rounded_rectangle([x0 + dx, y, x0 + 14 + dx, y + h], radius=7, fill=fade(s["color"], a0 * focus))
+        a = said(local, s["t"]) * focus
+        x, ty = x0 + 60 + dx, y + 56
+        if s["flag"] is not None:
+            x += big_flag(d, s["flag"], x, ty, a) + 20
+        d.text((x, ty), s["title"], font=fit(s["title"], 46, x1 - x - 40), fill=fade(mix(s["color"], TEXT, 0.35), a),
+               anchor="lm")
+        py = y + 108
+        if s["verb"]:
+            va = said(local, s["tp"][0] - 0.25 if s["tp"] else s["t"]) * focus
+            d.text((x0 + 60 + dx, py + 22), s["verb"], font=font(46, False, italic=True), fill=fade(ACC, va), anchor="lm")
+            py += 80
+        for j, (pt, t) in enumerate(zip(s["points"], s["tp"])):
+            pa = said(local, t)
+            for ln in wrap(pt, pf, x1 - x0 - 110):
+                d.text((x0 + 60 + dx + (1 - pa) * 16, py), ln, font=pf, fill=fade(TEXT, pa * focus), anchor="la")
+                py += line_h
+            py += 18
+        y += h + gap
 
 
 def centered_lines(d, text, f, width, cx, cy, fill, line_h):
@@ -281,18 +479,46 @@ def draw_big_number(d, v, local, words):
 
 
 def draw_cause_effect(d, v, local, words):
+    """Two solid panels: the cause dark, the effect light (it is the result, so it reads first once it is there). A
+    line of accent grows out of the cause as the narrator moves on, and lands in an accent disc with an arrow just as
+    the effect is said; the effect's panel lifts into place. Each text appears when it is said."""
     t_cause = spoken_at(v.cause, words, 0.2)
     t_effect = max(spoken_at(v.effect, words, t_cause + 1.2), t_cause + 0.4)
-    f = font(56, True)
-    for text, (y0, y1), t in [(v.cause, (560, 780), t_cause), (v.effect, (1040, 1260), t_effect)]:
-        a = shown(local, t)
-        d.rounded_rectangle([140, y0, W - 140, y1], radius=28, fill=fade(PANEL, a), outline=fade(ACC, a), width=4)
-        centered_lines(d, text, f, W - 360, W / 2, (y0 + y1) / 2, fade(TEXT, said(local, t)), 70)
-    grow = ease(appear(local, t_cause + 0.3, max(0.4, t_effect - t_cause - 0.3)))   # the arrow grows toward the effect
+    x0, x1, pad, gap = 50, 1030, 64, 230
+    f = fitted_font([v.cause, v.effect], x1 - x0 - 2 * pad, 3, sizes=(84, 76, 68, 62, 56, 50, 44))
+    line_h = f.ascent * -1.25
+    light = mix(TEXT, BG, 0.13)
+    blocks = []
+    for text in (v.cause, v.effect):
+        lines = wrap(text, f, x1 - x0 - 2 * pad)
+        blocks.append((lines, len(lines) * line_h + 2 * pad))
+    top = 900 - (blocks[0][1] + gap + blocks[1][1]) / 2
+    ys = [top, top + blocks[0][1] + gap]
+    looks = [(PANEL, TEXT), (light, mix(BG, light, 0.06))]
+    for k, ((lines, h), y0, (fill, ink), t) in enumerate(zip(blocks, ys, looks, (t_cause, t_effect))):
+        enter = hard_stop(appear(local, 0.05 + 0.12 * k, 0.4))          # both panels there from the start
+        lift = (1 - hard_stop(appear(local, t - 0.15, 0.45))) * 26 if k == 1 else 0   # the effect lifts in as said
+        y0 += (1 - enter) * (-60 if k == 0 else 60) + lift
+        d.rounded_rectangle([x0, y0, x1, y0 + h], radius=30, fill=fade(fill, enter))
+        a = said(local, t)
+        ty = y0 + pad - line_h * 0.12
+        for ln in lines:
+            d.text((x0 + pad + (1 - a) * 16, ty), ln, font=f, fill=fade(ink, a), anchor="la")
+            ty += line_h
+    # the link: a line growing from the cause toward the effect, landing in an accent disc with a down arrow
+    y_from, y_to = ys[0] + blocks[0][1] + 10, ys[1] - 10
+    mid = (y_from + y_to) / 2
+    grow = ease(appear(local, t_cause + 0.3, max(0.35, t_effect - t_cause - 0.5)))
     if grow > 0:
-        y_end = 800 + (1020 - 800 - 30) * grow
-        d.line([(W / 2, 800), (W / 2, y_end)], fill=ACC, width=10)
-        d.polygon([(W / 2 - 28, y_end - 4), (W / 2 + 28, y_end - 4), (W / 2, y_end + 30)], fill=ACC)
+        d.line([(W / 2, y_from), (W / 2, y_from + (mid - y_from) * grow)], fill=ACC, width=6)
+    k = appear(local, t_effect - 0.25, 0.35)
+    if k > 0:
+        rr, al = 46 * (1.9 - 0.9 * pop(k)), min(1.0, k * 3)
+        d.line([(W / 2, mid), (W / 2, mid + (y_to - mid) * ease(k))], fill=fade(ACC, al), width=6)
+        d.c.drawCircle(W / 2, mid, rr, paint(fade(ACC, al)))
+        u, ink = rr / 46, fade(BG, al)
+        d.line([(W / 2, mid - 16 * u), (W / 2, mid + 8 * u)], fill=ink, width=5 * u)
+        d.polygon([(W / 2 - 13 * u, mid + 4 * u), (W / 2 + 13 * u, mid + 4 * u), (W / 2, mid + 20 * u)], fill=ink)
 
 
 def draw_timeline(d, v, local, words):
@@ -1217,7 +1443,8 @@ ICON_R = 50
 
 def icon_badge(d, ic, anchor, scale, taken):
     """A thing the place has (oil, phosphate, a port): its picture in a round badge with an accent ring, the
-    narrator's words under it, beside the place with a short line to it."""
+    narrator's words under it. No line to the place: it sits on the place when that spot is free, else as close to it
+    as the other labels allow, so its position says where it belongs."""
     if scale <= 0.01:
         return
     path = icons.find(ic.thing)
@@ -1226,8 +1453,12 @@ def icon_badge(d, ic, anchor, scale, taken):
     bw, bh = max(2 * ICON_R, tw + 28), 2 * ICON_R + 46
     x, y = anchor
     side = 1 if x < W / 2 else -1
-    spots = [(max(bw / 2 + 40, min(W - bw / 2 - 40, x + s * (bw / 2 + 50))), max(LABEL_TOP, min(LABEL_BOTTOM, y + dy)))
-             for dy in (0, -120, 120, -240, 240) for s in (side, -side)]
+    # on the place; then right above or below it (same x: it still reads as that place's); then beside it
+    near = [(0, 0), (0, -bh / 2 - 16), (0, bh / 2 + 16)] + [
+        (s * (bw / 2 + gap), dy) for gap, dys in ((20, (0, -90, 90)), (50, (0, -160, 160, -240, 240)))
+        for dy in dys for s in (side, -side)]
+    spots = [(max(bw / 2 + 40, min(W - bw / 2 - 40, x + ox)), max(LABEL_TOP, min(LABEL_BOTTOM, y + oy)))
+             for ox, oy in near]
     boxes = [(sx - bw / 2, sy - bh / 2, sx + bw / 2, sy + bh / 2) for sx, sy in spots]
     pick = next((i for i, b in enumerate(boxes) if overlap_area(b, taken) == 0), None)
     if pick is None:
@@ -1236,9 +1467,6 @@ def icon_badge(d, ic, anchor, scale, taken):
     taken.append(box)
     alpha = min(1.0, scale)
     cy = box[1] + ICON_R                                   # the circle's center, the words under it
-    ex = bx - ICON_R if x < bx else bx + ICON_R
-    d.c.drawLine(x, y, ex, cy, paint(ACC + (int(220 * alpha),), stroke=2.5))
-    d.c.drawCircle(x, y, 8, paint(ACC + (int(255 * alpha),)))
     d.c.save()
     d.c.translate(bx, cy)
     d.c.scale(scale, scale)
@@ -2266,8 +2494,15 @@ COUNT_NOUNS = SEAT_NOUNS | {"votes", "vote", "countries", "states", "nations", "
 MONTHS = "(?:january|february|march|april|may|june|july|august|september|october|november|december)"
 COUNT_S = 4.2          # seconds the chart stays once its numbers are said
 COUNT_CY = MAP_BOTTOM - 215   # its panel: the bottom of the map area, above the captions
-GROUP_COLORS = [ACC, (56, 178, 160), (150, 112, 226)]
-VOTE_SIDES = (("in favor", ACC), ("against", (56, 178, 160)), ("abstained", (170, 170, 170)))
+VOTE_SIDES = ("in favor", "against", "abstained")
+
+
+def count_colors(sides) -> list:
+    """The colors of a count's groups, read from the theme when the chart is drawn (never stored with the marks, which
+    are cached): votes for, against, abstained; or the groups of a seat count in order."""
+    if sides:
+        return [{"in favor": ACC, "against": PARTY_COLORS[0]}.get(side, MUTED) for side in sides]
+    return [ACC, *PARTY_COLORS[:2]]
 
 
 def counted_tokens(words: tuple) -> list:
@@ -2379,7 +2614,7 @@ def draw_counts(d, words: list, local: float):
     if mark is None:
         return
     at, kind, total, groups, noun, sides = mark
-    colors = [c for _, c in sides] or GROUP_COLORS
+    colors = count_colors(sides)
     t = local - at
     k = ease(appear(t, -0.1, 0.25)) * (1 - smooth((t - (COUNT_S - 0.35)) / 0.35))
     if k <= 0:
@@ -2403,9 +2638,9 @@ def draw_counts(d, words: list, local: float):
     x, ty = W / 2 - line / 2, y0 + 58
     if sides:                                            # named sides: each number above its word
         f_side = font(24, True)
-        cols = [max(f.getlength(txt), f_side.getlength(name.upper())) for (txt, _), (name, _) in zip(parts, sides)]
+        cols = [max(f.getlength(txt), f_side.getlength(name.upper())) for (txt, _), name in zip(parts, sides)]
         x = W / 2 - (sum(cols) + 50 * (len(cols) - 1)) / 2
-        for (txt, color), (name, _), cw in zip(parts, sides, cols):
+        for (txt, color), name, cw in zip(parts, sides, cols):
             d.text((x + cw / 2, ty - 8), txt, font=f, fill=color, anchor="mm")
             d.text((x + cw / 2, ty + 32), name.upper(), font=f_side, fill=MUTED, anchor="mm")
             x += cw + 50
@@ -2498,6 +2733,8 @@ def draw_frame(t: float, scenes: list[Scene], starts: list[float], voice: Voice,
     words = [w for p in phrases for w in p]
     if plan is None:
         plan = plan_maps(scenes, starts, starts[-1] + voice[scenes[-1].beat_id][1], subject, voice=voice)
+    global CARD_PLAN
+    CARD_PLAN = plan                 # cards that show sides of the story (compare) take the parties' colors and flags
 
     surface = skia.Surface(W, H)
     d = Pen(surface.getCanvas())
@@ -2563,8 +2800,10 @@ THEME = {"bg": "BG", "panel": "PANEL", "dim": "DIM", "text": "TEXT", "muted": "M
          "caption_box": "CAPTION_BOX", "caption_lines": "CAPTION_LINES",
          "caption_text": "CAPTION_TEXT", "caption_size": "CAPTION_SIZE", "caption_weight": "CAPTION_WEIGHT", "caption_word": "CAPTION_WORD",
          "context_names": "CONTEXT_NAMES", "flags": "FLAGS",
-         "font": "FONT_FAMILY", "glow": "GLOW", "paper": "PAPER"}
+         "font": "FONT_FAMILY", "glow": "GLOW", "paper": "PAPER",
+         "compare": "COMPARE_LAYOUT"}
 DEFAULT_LOOK = {const: globals()[const] for const in THEME.values()}
+THEME_NAME = style.DEFAULT_THEME   # the theme the frames are drawn with (set by use_style)
 
 
 def theme_value(text: str):
@@ -2580,12 +2819,14 @@ def theme_value(text: str):
         return text
 
 
-def use_style(name: str):
-    """Sets the look of the next frames: the default look, then the preset's settings on top. Called once per reel
-    (Studio keeps the module loaded, so a reset first: one reel's style never leaks into the next)."""
-    global FONTS
+def use_style(name: str, theme: str | None = None):
+    """Sets the look of the next frames: the default look, the style's settings, then the theme's colors on top (the
+    run's `theme`, else the style's own). Called once per reel (Studio keeps the module loaded, so a reset first: one
+    reel's look never leaks into the next)."""
+    global FONTS, THEME_NAME
     look = dict(DEFAULT_LOOK)
-    for key, value in style.settings(name).items():
+    THEME_NAME = style.theme_of(name, theme)
+    for key, value in [*style.settings(name).items(), *style.theme_settings(THEME_NAME).items()]:
         if key in THEME:
             look[THEME[key]] = theme_value(value)
     globals().update(look)
@@ -2610,9 +2851,9 @@ def paper(strength: float) -> skia.Image:
 
 # ---------- video ----------
 def render_reel(storyboard: Storyboard, voice: Voice, title: str, narration: Path, out_dir: Path,
-                style_name: str = style.DEFAULT) -> Path:
+                style_name: str = style.DEFAULT, theme: str | None = None) -> Path:
     """Draws every frame, encodes the silent video, then adds the narration. Returns final.mp4."""
-    use_style(style_name)
+    use_style(style_name, theme)
     scenes = storyboard.scenes
     starts, t = [], 0.0
     for s in scenes:            # each scene lasts as long as its beat's audio (+ pause)

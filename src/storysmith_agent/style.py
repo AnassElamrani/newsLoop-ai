@@ -1,8 +1,11 @@
-"""Reads the style rules: style_guide.md (the base, for every reel) plus one style preset from styles/<name>.md.
+"""Reads the style rules: style_guide.md (the base, for every reel) plus one style preset from styles/<name>.md,
+and the color themes from themes/<name>.md.
 
 A preset has two parts:
 - settings at the top, between "---" lines ("key: value"), read by the code: colors, font, voice...
 - rules tagged like the guide ([storyboard], [writer], [renderer], [voice]), added to the base rules.
+A theme is only colors (plus glow and paper grain): the same palette for the map, the cards and the captions. A
+style names its default theme (`theme: graphite`); a run can pick another one.
 Files are read on every call, so an edit applies to the next run without a restart.
 """
 
@@ -11,7 +14,9 @@ from pathlib import Path
 
 GUIDE = Path(__file__).parent / "style_guide.md"
 STYLES = Path(__file__).parent / "styles"
+THEMES = Path(__file__).parent / "themes"
 DEFAULT = "map"
+DEFAULT_THEME = "graphite"
 
 
 def names() -> list[str]:
@@ -20,11 +25,11 @@ def names() -> list[str]:
     return [DEFAULT] + [n for n in found if n != DEFAULT]
 
 
-def _split(name: str) -> tuple[dict[str, str], str]:
-    """(settings, body) of styles/<name>.md; an unknown name falls back to the default style."""
-    path = STYLES / f"{name}.md"
+def _split(name: str, folder: Path = STYLES, default: str = DEFAULT) -> tuple[dict[str, str], str]:
+    """(settings, body) of <folder>/<name>.md; an unknown name falls back to the default."""
+    path = folder / f"{name}.md"
     if not path.exists():
-        path = STYLES / f"{DEFAULT}.md"
+        path = folder / f"{default}.md"
     text = path.read_text()
     m = re.match(r"---\n(.*?)\n---\n(.*)", text, re.S)
     if not m:
@@ -42,6 +47,25 @@ def _split(name: str) -> tuple[dict[str, str], str]:
 def settings(name: str = DEFAULT) -> dict[str, str]:
     """The preset's settings, e.g. settings("map")["voice"]."""
     return _split(name)[0]
+
+
+def theme_names() -> list[str]:
+    """The available color themes, default first: ["graphite", ...]."""
+    found = sorted(p.stem for p in THEMES.glob("*.md"))
+    return [DEFAULT_THEME] + [n for n in found if n != DEFAULT_THEME]
+
+
+def theme_settings(name: str = DEFAULT_THEME) -> dict[str, str]:
+    """A theme's colors, e.g. theme_settings("atlas")["accent"]."""
+    return _split(name, THEMES, DEFAULT_THEME)[0]
+
+
+def theme_of(style_name: str = DEFAULT, chosen: str | None = None) -> str:
+    """The theme a reel is drawn with: the one chosen for the run, else the style's own, else the default."""
+    if chosen in theme_names():
+        return chosen
+    own = settings(style_name).get("theme", DEFAULT_THEME)
+    return own if own in theme_names() else DEFAULT_THEME
 
 
 def menu() -> str:
