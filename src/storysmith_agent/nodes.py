@@ -21,6 +21,7 @@ from storysmith_agent.render import render_reel
 MAX_SECONDS = 120
 MAX_REWRITES = 2       # the writer often under-cuts on its first rewrite
 TARGET_SLACK = 1.2      # a script may run up to 20% over the brief's duration_s before it is sent back
+OUTPUT = Path(__file__).resolve().parents[2] / "output" / "graph"   # agent/output/graph, wherever the server starts
 
 
 def slug(text: str) -> str:
@@ -31,7 +32,7 @@ def slug(text: str) -> str:
 def run_dir(idea: str, run_id: str) -> Path:
     """output/graph/<idea>/<run_id>/: every step of one run saves what it made here, so each run stays inspectable
     (its scorecard row points here) and a rerun of the same idea doesn't overwrite it."""
-    out = Path("output/graph") / slug(idea) / run_id
+    out = OUTPUT / slug(idea) / run_id
     out.mkdir(parents=True, exist_ok=True)
     return out
 
@@ -42,7 +43,7 @@ def out_dir(state: ReelState) -> Path:
 
 def audio_dir(state: ReelState) -> Path:
     """output/graph/<idea>/audio/: shared by every run of the idea, so a rerun doesn't pay for the same clips twice."""
-    return Path("output/graph") / slug(state.idea) / "audio"
+    return OUTPUT / slug(state.idea) / "audio"
 
 
 def find_news(state: ReelState) -> dict:

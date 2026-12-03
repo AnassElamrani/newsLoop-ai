@@ -22,7 +22,7 @@ def rgb(value: str) -> list:
     return [int(x) for x in value.replace(",", " ").split()]
 
 
-async def themes(request):
+def themes(request):
     out = []
     for name in style.theme_names():
         t = style.theme_settings(name)
@@ -34,7 +34,7 @@ async def themes(request):
     return JSONResponse(out)
 
 
-async def styles(request):
+def styles(request):
     return JSONResponse([{"name": n, "description": style.settings(n).get("description", ""),
                           "theme": style.theme_of(n), "default": n == style.DEFAULT} for n in style.names()])
 
