@@ -1,0 +1,596 @@
+[
+ {
+  "file": "cultivated-land.svg",
+  "name": "Cultivated land",
+  "tags": [
+   "agriculture",
+   "arable land",
+   "crop",
+   "cropland",
+   "cultivated land",
+   "farmland",
+   "field"
+  ],
+  "idea": "Three young crops grow above parallel furrows in a cultivated field.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "gold-mine.svg",
+  "name": "Gold mine",
+  "tags": [
+   "gold extraction",
+   "gold mine",
+   "gold mining",
+   "gold production",
+   "gold production site",
+   "mining site"
+  ],
+  "idea": "A mine headframe and hanging hoist mark a site where gold ore is extracted.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "cargo-fleet.svg",
+  "name": "Cargo fleet",
+  "tags": [
+   "cargo fleet",
+   "cargo ship",
+   "container ship",
+   "freighter",
+   "merchant fleet",
+   "shipping"
+  ],
+  "idea": "A side-view cargo ship carries a row of containers above its hull.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "ship.svg",
+  "name": "Ship",
+  "tags": [
+   "boat",
+   "cargo ship",
+   "freighter",
+   "russian ship",
+   "ship",
+   "vessel"
+  ],
+  "idea": "A side-view cargo ship with stacked containers, a raised bridge, and a sturdy hull.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "corvette.svg",
+  "name": "Corvette",
+  "tags": [
+   "corvette",
+   "missile corvette",
+   "naval ship",
+   "navy vessel",
+   "patrol ship",
+   "russian corvette",
+   "warship"
+  ],
+  "idea": "A compact side-view naval warship with a raised bridge, mast, and deck gun.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "naval-base.svg",
+  "name": "Naval Base",
+  "tags": [
+   "fleet harbor",
+   "military port",
+   "naval base",
+   "naval port",
+   "navy",
+   "warship"
+  ],
+  "idea": "A warship sits in harbor beside a simple pier, with its bridge and mast visible.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "naval-drone.svg",
+  "name": "Naval drone",
+  "tags": [
+   "drone boat",
+   "maritime drone",
+   "naval drone",
+   "unmanned boat",
+   "unmanned surface vessel",
+   "usv"
+  ],
+  "idea": "A low-profile unmanned boat with a sensor mast rides above two simple wave lines.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "muslim-community.svg",
+  "name": "Muslim community",
+  "tags": [
+   "congregation",
+   "islamic community",
+   "mosque",
+   "muslim",
+   "muslim community",
+   "muslim population"
+  ],
+  "idea": "A group of people stands before a mosque with a dome, minarets, and crescent.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "hindu-temple.svg",
+  "name": "Hindu temple",
+  "tags": [
+   "hindu",
+   "hinduism",
+   "mandir",
+   "shrine",
+   "temple",
+   "worship"
+  ],
+  "idea": "A tiered Hindu temple with an arched entrance, shown from the front.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "jewish-community.svg",
+  "name": "Jewish community",
+  "tags": [
+   "jewish community",
+   "jewish people",
+   "jewish tradition",
+   "jews",
+   "judaism",
+   "synagogue",
+   "torah"
+  ],
+  "idea": "Two people stand beside an unmarked Torah scroll, a familiar object of Jewish tradition.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "residents.svg",
+  "name": "Residents",
+  "tags": [
+   "community",
+   "inhabitant",
+   "local",
+   "people",
+   "population",
+   "resident"
+  ],
+  "idea": "Three simple human figures stand together to represent the people who live in a place.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "refugees.svg",
+  "name": "Refugees",
+  "tags": [
+   "asylum seeker",
+   "displaced people",
+   "migrant",
+   "people fleeing",
+   "refugee",
+   "refugee crisi"
+  ],
+  "idea": "A walking person carries a bundle of belongings while leaving home.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "holy-sites.svg",
+  "name": "Holy Sites",
+  "tags": [
+   "holy site",
+   "pilgrimage site",
+   "places of worship",
+   "sacred place",
+   "shrine",
+   "temple"
+  ],
+  "idea": "A small shrine with an arched doorway and three rays above its roof represents a sacred place.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "missile.svg",
+  "name": "Missile",
+  "tags": [
+   "guided missile",
+   "missile",
+   "projectile",
+   "rocket",
+   "weapon"
+  ],
+  "idea": "A side-view missile with a pointed nose and rear fins.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "energy-supplies.svg",
+  "name": "Energy supplies",
+  "tags": [
+   "energy",
+   "energy supply",
+   "fuel",
+   "oil",
+   "petroleum",
+   "power"
+  ],
+  "idea": "A fuel barrel marked with a bold lightning bolt represents stored energy supplies.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "aircraft.svg",
+  "name": "Aircraft",
+  "tags": [
+   "aeroplane",
+   "air transport",
+   "aircraft",
+   "airplane",
+   "aviation",
+   "flight",
+   "passenger jet",
+   "plane"
+  ],
+  "idea": "A simple top-down airplane silhouette with broad wings and a tailplane.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "firefighter.svg",
+  "name": "Firefighter",
+  "tags": [
+   "fire crew",
+   "fire department",
+   "fire helmet",
+   "firefighter",
+   "fireman",
+   "firewoman"
+  ],
+  "idea": "A front-facing fire helmet with a broad brim and a plain shield-shaped badge.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "slave-trade.svg",
+  "name": "Slave Trade",
+  "tags": [
+   "enslaved people",
+   "forced labor",
+   "human trafficking",
+   "slave ship",
+   "slave trade",
+   "slavery",
+   "triangular trade"
+  ],
+  "idea": "A historic sailing ship rides above a prominent chain of linked shackles, symbolizing the forced transportation of enslaved people.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "west-africans.svg",
+  "name": "West Africans",
+  "tags": [
+   "community",
+   "people of west africa",
+   "population",
+   "resident",
+   "west african",
+   "west african people"
+  ],
+  "idea": "Three people stand together as a simple, neutral symbol for the people of West Africa.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "gnawa-music.svg",
+  "name": "Gnawa music",
+  "tags": [
+   "gnawa music",
+   "gnawa song",
+   "guembri",
+   "moroccan music",
+   "qraqeb",
+   "sintir",
+   "traditional music"
+  ],
+  "idea": "A guembri, the long-necked bass lute central to Gnawa music, shown with its strings and sound hole.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "port.svg",
+  "name": "Port",
+  "tags": [
+   "cargo terminal",
+   "harbor",
+   "harbour",
+   "port",
+   "seaport",
+   "shipping"
+  ],
+  "idea": "A cargo ship carrying stacked containers represents a working port.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "tank.svg",
+  "name": "tank",
+  "tags": [
+   "armed force",
+   "army",
+   "military",
+   "tank",
+   "troop"
+  ],
+  "idea": "A side-view tank with a bold turret and long cannon represents an army.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "tank-2.svg",
+  "name": "Tank",
+  "tags": [
+   "armed force",
+   "army",
+   "force",
+   "military",
+   "soldier",
+   "tank",
+   "troop"
+  ],
+  "idea": "A side-view tank with a long barrel and tracked wheels represents armed forces.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "drone.svg",
+  "name": "Drone",
+  "tags": [
+   "aerial surveillance",
+   "drone",
+   "quadcopter",
+   "uav",
+   "unmanned aircraft"
+  ],
+  "idea": "A front-facing quadcopter with four rotor rings, angled arms, and a small camera beneath its body.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "air-defense.svg",
+  "name": "Air defense",
+  "tags": [
+   "air defense",
+   "air defense battery",
+   "anti aircraft",
+   "missile defense",
+   "sam",
+   "surface to air missile"
+  ],
+  "idea": "A mobile launcher vehicle carries two pointed surface-to-air missiles angled skyward.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "war-reparations.svg",
+  "name": "War reparations",
+  "tags": [
+   "compensation",
+   "indemnity",
+   "postwar payment",
+   "reparation",
+   "war damage",
+   "war reparation"
+  ],
+  "idea": "A coin and payment arrow point toward a cracked military helmet, showing compensation for war damage.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "cannabis-resin.svg",
+  "name": "Cannabis resin",
+  "tags": [
+   "cannabis concentrate",
+   "cannabis resin",
+   "hash",
+   "hashish",
+   "marijuana resin",
+   "resin"
+  ],
+  "idea": "A compact pressed resin block with rough edges and a few loose crumbs.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "cannabis.svg",
+  "name": "Cannabis",
+  "tags": [
+   "cannabi",
+   "cannabis leaf",
+   "ganja",
+   "hemp",
+   "marijuana",
+   "weed"
+  ],
+  "idea": "A palmate cannabis leaf with seven pointed leaflets and a central stem.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "school.svg",
+  "name": "School",
+  "tags": [
+   "classroom",
+   "education",
+   "learning",
+   "school",
+   "schoolhouse"
+  ],
+  "idea": "A simple school building with a peaked roof, windows, and a central entrance.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "displacement-camp.svg",
+  "name": "Displacement Camp",
+  "tags": [
+   "camp",
+   "displaced people",
+   "displacement camp",
+   "idp camp",
+   "refugee camp",
+   "tent shelter"
+  ],
+  "idea": "Two simple tents stand together to represent a camp for displaced people.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "airstrike.svg",
+  "name": "Airstrike",
+  "tags": [
+   "aerial attack",
+   "air attack",
+   "airstrike",
+   "airstrike event",
+   "bomb",
+   "bombing",
+   "fighter jet"
+  ],
+  "idea": "A top-down fighter jet releases a bomb toward a burst of impact marks.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "military-hq.svg",
+  "name": "Military HQ",
+  "tags": [
+   "army command",
+   "command center",
+   "command post",
+   "headquarter",
+   "military base",
+   "military headquarter"
+  ],
+  "idea": "A command building with a rooftop radio mast and signal waves marks a military headquarters.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "trade.svg",
+  "name": "Trade",
+  "tags": [
+   "cargo",
+   "commerce",
+   "container ship",
+   "merchant ship",
+   "shipping",
+   "trade",
+   "trading"
+  ],
+  "idea": "A side-view container ship carries stacked cargo across the water, representing trade.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "civilian-centres.svg",
+  "name": "Civilian centres",
+  "tags": [
+   "city",
+   "civilian center",
+   "civilian centre",
+   "populated place",
+   "residential area",
+   "settlement",
+   "town",
+   "urban area"
+  ],
+  "idea": "Three neighboring homes form a simple cluster representing a populated civilian settlement.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "journalists.svg",
+  "name": "Journalists",
+  "tags": [
+   "correspondent",
+   "journalist",
+   "media",
+   "news",
+   "press",
+   "reporter",
+   "reporting"
+  ],
+  "idea": "A handheld reporter’s microphone with a blank mic flag represents journalists and news reporting.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "civilians.svg",
+  "name": "Civilians",
+  "tags": [
+   "civilian",
+   "community",
+   "noncombatant",
+   "people",
+   "population",
+   "resident"
+  ],
+  "idea": "A small group of ordinary people standing together, represented without military or official symbols.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "grand-stadium.svg",
+  "name": "Grand Stadium",
+  "tags": [
+   "arena",
+   "football stadium",
+   "grand stadium",
+   "sports ground",
+   "sports venue",
+   "stadium"
+  ],
+  "idea": "A broad stadium bowl with a sweeping roof, tiered stands, and central entry gates.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "hotel.svg",
+  "name": "hotel",
+  "tags": [
+   "accommodation",
+   "hotel",
+   "inn",
+   "lodging",
+   "resort"
+  ],
+  "idea": "A simple hotel building with a peaked roof, rows of windows, and a central entrance.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "transport.svg",
+  "name": "Transport",
+  "tags": [
+   "freight",
+   "logistic",
+   "road transport",
+   "transport",
+   "transportation",
+   "trucking",
+   "vehicle"
+  ],
+  "idea": "A side-view freight truck with a box trailer and two wheels represents transport.",
+  "source": "generated",
+  "reviewed": false
+ }
+]
