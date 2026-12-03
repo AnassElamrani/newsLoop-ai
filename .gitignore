@@ -28,6 +28,7 @@ evals/scorecard.html
 examples/*.mp4
 test.wav
 myTests.py
+scripts/testRssFed.py
 
 # Documentation (kept local)
 docs/
