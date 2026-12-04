@@ -1,4 +1,5 @@
 {
+  "python_version": "3.12",
   "dependencies": [
     "."
   ],
@@ -8,5 +9,9 @@
   "env": ".env",
   "http": {
     "app": "./src/storysmith_agent/api.py:app"
-  }
+  },
+  "dockerfile_lines": [
+    "RUN apt-get update && apt-get install -y --no-install-recommends git libgl1 libegl1 libfontconfig1 fontconfig fonts-urw-base35 fonts-dejavu-core && rm -rf /var/lib/apt/lists/*",
+    "RUN printf '<?xml version=\"1.0\"?>\\n<!DOCTYPE fontconfig SYSTEM \"fonts.dtd\">\\n<fontconfig><alias binding=\"same\"><family>Helvetica Neue</family><prefer><family>Nimbus Sans</family></prefer></alias></fontconfig>\\n' > /etc/fonts/local.conf && fc-cache -f"
+  ]
 }

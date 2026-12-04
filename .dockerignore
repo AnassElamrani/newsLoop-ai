@@ -1,0 +1,22 @@
+# Secrets: passed at runtime (env_file in Compose), never baked into the image
+.env
+.env.*
+
+# Local environments and caches
+.venv/
+__pycache__/
+*.py[oc]
+.langgraph_api/
+.DS_Store
+
+# Generated media and local-only files
+output/
+examples/
+test.wav
+myTests.py
+evals/scorecard.html
+docs/
+
+# Docker files themselves
+Dockerfile
+.dockerignore
