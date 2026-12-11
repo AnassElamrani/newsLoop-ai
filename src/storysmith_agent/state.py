@@ -28,4 +28,5 @@ class ReelState(BaseModel):
     storyboard: Storyboard | None = None
     icons: dict[str, str] = {}        # set by Icons: {thing named in the storyboard: icon file in data/icons/}
     video: str | None = None          # path to final.mp4
+    video_url: str | None = None
     flags: list[str] = []             # set by Scorecard: what needs a look before this reel counts as good

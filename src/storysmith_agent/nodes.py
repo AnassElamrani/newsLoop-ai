@@ -17,6 +17,7 @@ from langgraph.types import interrupt
 from storysmith_agent import scorecard
 from storysmith_agent.production import caption_report, concat_audio, voice_over, word_count
 from storysmith_agent.render import render_reel
+from storysmith_agent.r2Service import upload_reel
 
 MAX_SECONDS = 120
 MAX_REWRITES = 2       # the writer often under-cuts on its first rewrite
@@ -152,7 +153,7 @@ def make_video(state: ReelState) -> dict:
     video = render_reel(state.storyboard, voice, state.script.title, Path(state.narration), out, state.brief.style,
                         state.theme)
     return {"video": str(video)}
-
+    
 
 def make_scorecard(state: ReelState) -> dict:
     """Scores the reel (code checks + an LLM judge of the script) and appends its row to evals/scorecard.csv."""
@@ -179,3 +180,7 @@ def make_scorecard(state: ReelState) -> dict:
     scorecard.append(row)
     scorecard.print_summary(row)
     return {"flags": found}
+
+def publish_reel(state: ReelState) -> dict:
+    """Uploads the rendered reel to R2 and returns its public URL."""
+    return {"video_url": upload_reel(state.video)}

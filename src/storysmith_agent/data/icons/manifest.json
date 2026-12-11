@@ -592,5 +592,36 @@
   "idea": "A side-view freight truck with a box trailer and two wheels represents transport.",
   "source": "generated",
   "reviewed": false
+ },
+ {
+  "file": "farakka-barrage.svg",
+  "name": "Farakka Barrage",
+  "tags": [
+   "barrage",
+   "dam",
+   "farakka barrage",
+   "gange",
+   "river barrier",
+   "sluice gate",
+   "water control"
+  ],
+  "idea": "A long gated river barrier with repeated piers and sluice openings, shown above flowing water.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "gpu-chip.svg",
+  "name": "GPU chip",
+  "tags": [
+   "ai chip",
+   "computer chip",
+   "gpu",
+   "graphics processor",
+   "nvidia chip",
+   "semiconductor"
+  ],
+  "idea": "A square semiconductor chip with a central die and pins extending from all four sides.",
+  "source": "generated",
+  "reviewed": false
  }
 ]
