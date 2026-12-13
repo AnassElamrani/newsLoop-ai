@@ -623,5 +623,50 @@
   "idea": "A square semiconductor chip with a central die and pins extending from all four sides.",
   "source": "generated",
   "reviewed": false
+ },
+ {
+  "file": "emergency-c-section.svg",
+  "name": "Emergency C-section",
+  "tags": [
+   "c section",
+   "cesarean",
+   "cesarean section",
+   "emergency birth",
+   "emergency c section",
+   "maternity",
+   "obstetric surgery"
+  ],
+  "idea": "A side-profile pregnant person with a small abdominal incision and a scalpel represents an emergency cesarean delivery.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "medical-ventilator.svg",
+  "name": "Medical ventilator",
+  "tags": [
+   "breathing machine",
+   "icu equipment",
+   "life support",
+   "respiratory support",
+   "ventilator"
+  ],
+  "idea": "A bedside ventilator with a waveform screen, breathing tube, face mask, and wheeled stand.",
+  "source": "generated",
+  "reviewed": false
+ },
+ {
+  "file": "surgery.svg",
+  "name": "Surgery",
+  "tags": [
+   "hospital surgery",
+   "inpatient surgery",
+   "operating room",
+   "operation",
+   "surgery",
+   "surgical care"
+  ],
+  "idea": "A patient lies on an operating table beneath a surgical lamp.",
+  "source": "generated",
+  "reviewed": false
  }
 ]
