@@ -23,26 +23,59 @@ from storysmith_agent.models import MapScene, Scene, Storyboard
 from storysmith_agent.production import Voice
 
 W, H, FPS = 1080, 1920, 30
-FONT_FAMILY = "Helvetica Neue"   # any installed family; Skia picks a fallback if it is missing
+FONT_FAMILY = "Helvetica Neue"   # any installed family, or a font file in data/fonts (e.g. "Outfit.ttf")
+FALLBACK_FAMILY = "Helvetica Neue"   # for the letters a font file lacks (it has Latin only): Cyrillic, Greek...
+FONT_FILES = Path(__file__).parent / "data" / "fonts"
 
 BG, PANEL, DIM, TEXT, MUTED, ACC = (14, 17, 23), (27, 32, 41), (58, 66, 80), (238, 240, 244), (140, 148, 158), (255, 176, 64)
 
 
 # ---------- drawing tools: a small Pillow-like layer over Skia ----------
+@cache
+def typeface(family: str, weight: int, italic: bool) -> skia.Typeface:
+    """An installed family, or a font file in data/fonts; a variable file (one file for every weight) at `weight`."""
+    if not family.endswith((".ttf", ".otf")):
+        slant = skia.FontStyle.kItalic_Slant if italic else skia.FontStyle.kUpright_Slant
+        return skia.Typeface(family, skia.FontStyle(weight, skia.FontStyle.kNormal_Width, slant))
+    face = skia.Typeface.MakeFromFile(str(FONT_FILES / family))
+    if face is None:
+        raise FileNotFoundError(f"font file {FONT_FILES / family}")
+    if face.getVariationDesignParameters():
+        at = skia.FontArguments.VariationPosition
+        coordinates = at.Coordinates([at.Coordinate(int.from_bytes(b"wght", "big"), weight)])  # kept: Skia only points to it
+        position = at(coordinates)
+        args = skia.FontArguments()
+        args.setVariationDesignPosition(position)
+        face = face.makeClone(args)
+    return face
+
+
 class Font:
     def __init__(self, size: float, bold: bool, italic: bool = False, weight: int = 0):
-        style = (skia.FontStyle.BoldItalic() if bold else skia.FontStyle.Italic()) if italic else \
-            skia.FontStyle.Bold() if bold else skia.FontStyle.Normal()
-        if weight:                     # an exact weight, e.g. 500 (medium), between normal and bold
-            style = skia.FontStyle(int(weight), skia.FontStyle.kNormal_Width, skia.FontStyle.kUpright_Slant)
-        self.sk = skia.Font(skia.Typeface(FONT_FAMILY, style), size)
-        self.sk.setSubpixel(True)
-        self.sk.setEdging(skia.Font.Edging.kAntiAlias)
+        # an exact weight, e.g. 500 (medium), between normal and bold, is always upright
+        weight, italic = (int(weight), False) if weight else (700 if bold else 400, italic)
+
+        def make(family: str) -> skia.Font:
+            f = skia.Font(typeface(family, weight, italic), size)
+            if italic and family.endswith((".ttf", ".otf")):
+                f.setSkewX(-0.2)       # a font file without an italic: slanted
+            f.setSubpixel(True)
+            f.setEdging(skia.Font.Edging.kAntiAlias)
+            return f
+
+        self.sk = make(FONT_FAMILY)
+        self.fallback = make(FALLBACK_FAMILY) if FONT_FAMILY.endswith((".ttf", ".otf")) else None
         m = self.sk.getMetrics()
         self.ascent, self.descent = m.fAscent, m.fDescent      # ascent is negative (above the baseline)
 
+    def of(self, text: str) -> skia.Font:
+        """The font that has every letter of `text`: a font file missing one gives way to the fallback family."""
+        if self.fallback is not None and 0 in self.sk.textToGlyphs(text):
+            return self.fallback
+        return self.sk
+
     def getlength(self, text: str) -> float:
-        return self.sk.measureText(text)
+        return self.of(text).measureText(text)
 
 
 @cache
@@ -81,7 +114,7 @@ class Pen:
             y -= (font.ascent + font.descent) / 2
         elif anchor[1] == "a":
             y -= font.ascent
-        self.c.drawString(s, x, y, font.sk, paint(fill))
+        self.c.drawString(s, x, y, font.of(s), paint(fill))
 
     def rounded_rectangle(self, box, radius, fill=None, outline=None, width=1):
         r = skia.RRect.MakeRectXY(skia.Rect.MakeLTRB(*box), radius, radius)
@@ -2175,7 +2208,7 @@ def draw_caption(d, phrases, local):
         x = (W - wd) / 2
         for text, s, e in ln:
             if not CAPTION_BOX:       # no box: a soft dark shadow keeps the words readable over the map
-                d.c.drawString(text, x + 2, y - f.ascent + 4, f.sk, shadow)     # Pen.text's baseline for "la"
+                d.c.drawString(text, x + 2, y - f.ascent + 4, f.of(text), shadow)     # Pen.text's baseline for "la"
             d.text((x, y), text, font=f, fill=(CAPTION_WORD or ACC) if s <= local < e else (CAPTION_TEXT or TEXT))
             x += f.getlength(text) + (0 if text.endswith(("—", "–")) else sp)
         y += step

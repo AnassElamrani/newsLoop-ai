@@ -5,7 +5,7 @@ A preset has two parts:
 - settings at the top, between "---" lines ("key: value"), read by the code: colors, font, voice...
 - rules tagged like the guide ([storyboard], [writer], [renderer], [voice]), added to the base rules.
 A theme is only colors (plus glow and paper grain): the same palette for the map, the cards and the captions. A
-style names its default theme (`theme: graphite`); a run can pick another one.
+style names its default theme (`theme: newsloop`); a run can pick another one.
 Files are read on every call, so an edit applies to the next run without a restart.
 """
 
@@ -16,7 +16,7 @@ GUIDE = Path(__file__).parent / "style_guide.md"
 STYLES = Path(__file__).parent / "styles"
 THEMES = Path(__file__).parent / "themes"
 DEFAULT = "map"
-DEFAULT_THEME = "graphite"
+DEFAULT_THEME = "newsloop"   # the website's look
 
 
 def names() -> list[str]:
@@ -50,7 +50,7 @@ def settings(name: str = DEFAULT) -> dict[str, str]:
 
 
 def theme_names() -> list[str]:
-    """The available color themes, default first: ["graphite", ...]."""
+    """The available color themes, default first: ["newsloop", ...]."""
     found = sorted(p.stem for p in THEMES.glob("*.md"))
     return [DEFAULT_THEME] + [n for n in found if n != DEFAULT_THEME]
 
