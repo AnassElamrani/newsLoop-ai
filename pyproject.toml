@@ -3,6 +3,8 @@ name = "storysmith-agent"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "anasselamrani", email = "49913568+AnassElamrani@users.noreply.github.com" }
 ]

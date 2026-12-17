@@ -159,3 +159,7 @@ the author of your commit, but GitHub shows the pull request as closed, not merg
   filtered and converted
 - Flags: [flag-icons](https://github.com/lipis/flag-icons) (MIT)
 - Font: [Outfit](https://github.com/Outfitio/Outfit-Fonts) (SIL Open Font License)
+
+## License
+
+[MIT](LICENSE). The map data, flags and font keep their own licenses, listed in [Credits](#credits).
