@@ -20,3 +20,6 @@ docs/
 # Docker files themselves
 Dockerfile
 .dockerignore
+
+# Pictures of the README
+assets/
