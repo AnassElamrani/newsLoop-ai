@@ -14,7 +14,7 @@ draws the maps and gives you a finished vertical video.
 
 <img src="assets/demo.gif" alt="Three sample scenes: oil flowing from Saudi Arabia to China on a globe, the 14 km between Morocco and Spain, and a cause and effect card" width="850">
 
-<sub>Three sample scenes, drawn by the real renderer.</sub>
+<sub>Three sample scenes in the <code>graphite</code> theme, drawn by the real renderer.</sub>
 
 </div>
 
