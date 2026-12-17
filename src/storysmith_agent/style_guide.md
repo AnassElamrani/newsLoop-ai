@@ -6,7 +6,7 @@ and WHEN they appear; the look itself (palette, font, glow, texture, voice) belo
 
 Each rule is tagged with who applies it:
 - [brief] / [research] / [storyboard] / [writer]: added to that agent's prompt on every run
-- [renderer]: built into render.py (changing it means changing code)
+- [renderer]: built into render/ (changing it means changing code)
 - [voice]: built into production.py (how each beat is spoken)
 
 New rules are written by hand: general, never naming a reel's topic, places or numbers. A rule true for every
@@ -53,7 +53,7 @@ style goes here; a rule about one look goes in that style's file.
 - [renderer] A count out of a whole is drawn, never only said: when the narration gives how many out of how many ("3 of the 200 seats", "53 seats and 48 in the 120-seat Knesset", "143 of 193 countries", "143 in favor, 5 against and 12 abstentions", "300 votes to 250"), a chart rises at the bottom of the map area as the numbers are said: a parliament half circle for seats (the dashed middle line is the majority), a grid of dots for votes, countries or members. Every dot comes in, then the counted ones light up, one color per group (in favor in the accent, against teal, abstentions grey), the numbers above in the same colors, with their words when the narration names the sides. Over 2,000, it is drawn per hundred. One chart at a time, for about 4 seconds; a date ("October 27") is never a count.
 - [renderer] Focus follows the narration: when a scene is about a city or region and does not name the subject itself, the subject steps back to a quiet tint with a thin outline and the place being talked about gets the stronger marker.
 - [renderer] Islands and territories take the color of the country they belong to, never the subject's.
-- [renderer] A disputed territory is one complete shape, coast included, and no other shape covers any part of it. The map follows one convention on purpose, everywhere in the reel (Western Sahara is part of Morocco); the convention is applied, never written on screen.
+- [renderer] A disputed territory is one complete shape, coast included, and no other shape covers any part of it. The map follows one convention on purpose, everywhere in the reel (Western Sahara is part of Morocco); the convention is applied, never written on screen: no separate shape, label or chapter heading for it, the map lights and names Morocco.
 - [renderer] Highlighted shapes use the same detail level as the base map; close-ups use the most detailed shapes available.
 - [renderer] When a scene is about water near the subject (a strait, a coast, a sea), light the part of the water near the subject, not the far part of the sea.
 - [storyboard] A place that only names an agreement, a meeting, a plan or a source (an accord named after a city, a country's proposal) is not where the story happens: the map shows the places it is about.
@@ -82,7 +82,7 @@ style goes here; a rule about one look goes in that style's file.
 
 ## Labels
 - [renderer] Background detail, as on a printed atlas, but only what the story needs: unnamed countries in small letter-spaced capitals, always; capitals and big cities as small dots inside the story's countries (the subject, the sides, the countries it names), their names never running onto another story country's shape, and, only when the camera is close (a region, not a continent), a few more around them (at most 4, the biggest first, a little quieter); rivers and lakes only when the reel talks about rivers or fresh water (a dam, a flood, irrigation); mountain relief and range names only when it talks about mountains or terrain; sea and ocean names only when it talks about the sea (a navy, ships, ports, a strait, a blockade). The closer the camera, the more appears.
-- [renderer] Background detail is always quieter than the story: smaller, lower contrast, under the story's shapes and labels, and a background name is simply left out where it would cover anything else.
+- [renderer] Background detail is always quieter than the story: smaller, lower contrast, under the story's shapes and labels, and a background name is simply left out where it would cover anything else. City names carry a soft halo in the land color, so they read on a colored country or across an outline.
 - [renderer] One label style per kind of place (countries, water, continents, cities), used throughout the reel.
 - [renderer] Every name on the map is the one an English-speaking viewer knows (Copenhagen, not København; Mecca, not Makkah), and the current one when a place was renamed.
 - [renderer] A place keeps the same name on screen for the whole reel (the first name the narrator used).
@@ -119,7 +119,7 @@ style goes here; a rule about one look goes in that style's file.
 - [renderer] No empty bottom: the map runs behind the captions down to the bottom of the screen.
 - [renderer] No border or frame around the picture: the map runs edge to edge.
 - [renderer] A reel that uses maps never drops its look: a card scene sits over the nearest map shot, dimmed and still drifting, centered between the chapter heading and the captions.
-- [renderer] No ghost text on cards: a key line comes in with its beat, its highlighted words lit as they are said; sides, points and steps appear when said, only their empty panels show before.
+- [renderer] No ghost text on cards: a key line comes in with its beat, its highlighted words lit as they are said; sides, points and steps appear when said, only their empty panels show before; a cause and its effect come in with their panels, never as empty boxes.
 - [renderer] A card scene (timeline, comparison, statement) is always drawn in the main area: the date rail or the map behind it never stands in for it.
 - [renderer] No legend: colors and labels on the map say who is who; nothing under the captions repeats them.
 - [renderer] Nothing dark crosses the caption box or the question card: a style's texture or vignette stays under them.

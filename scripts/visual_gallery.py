@@ -135,10 +135,10 @@ SAMPLES = [
 ]
 
 OVERLAY_NOTES = {
-    "overlay_clock": "render.py time_marks / draw_clock: any duration or time jump in the narration.",
-    "overlay_rewind": "render.py time_marks / draw_clock: 'back in time', 'rewind', 'flash back'.",
-    "overlay_votes": "render.py count_marks / draw_counts: votes in favor / against / abstained.",
-    "overlay_seats": "render.py count_marks / draw_counts: 'X of Y seats', 'a Y-seat parliament'.",
+    "overlay_clock": "render/overlays.py time_marks / draw_clock: any duration or time jump in the narration.",
+    "overlay_rewind": "render/overlays.py time_marks / draw_clock: 'back in time', 'rewind', 'flash back'.",
+    "overlay_votes": "render/overlays.py count_marks / draw_counts: votes in favor / against / abstained.",
+    "overlay_seats": "render/overlays.py count_marks / draw_counts: 'X of Y seats', 'a Y-seat parliament'.",
 }
 
 

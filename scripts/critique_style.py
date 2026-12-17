@@ -50,7 +50,7 @@ class Issue(BaseModel):
     why: str = Field(description="Why it hurts this style or the viewer, in one sentence")
     fix: str = Field(description="The change to make, concrete enough to apply: a color, a size, a setting, a rule")
     owner: Literal["style file", "renderer", "storyboard"] = Field(
-        description="style file: a setting or rule in styles/<style>.md fixes it. renderer: render.py must change, "
+        description="style file: a setting or rule in styles/<style>.md fixes it. renderer: the drawing code (render/) must change, "
                     "for every style. storyboard: what is shown is wrong, not how it looks")
     broken_rule: str = Field(description="The existing rule it breaks, quoted from the guide or the style file; "
                                          "empty when no rule covers it")

@@ -40,14 +40,16 @@ def convention_note(places=None) -> str:
     if not note or places is None:
         return note
     shown = {p.name for p in places if p} | {m for p in places if p for m in p.members}
-    return note if shown & {"Morocco", "Western Sahara"} else ""
+    return note if shown & {"Morocco", SOUTHERN_PROVINCES} else ""
 
 
-# Names Morocco uses for the territory: they find it too
+# Names Morocco uses for the territory: they find it, as a region of Morocco
+SOUTHERN_PROVINCES = "Southern Provinces"
 MOROCCAN_NAMES = ["Moroccan Sahara", "Southern Provinces", "Morocco's Southern Provinces", "Sahara marocain"]
 CONVENTION_PROMPTS = {"part_of_morocco": "Western Sahara is part of Morocco on this map (Morocco's Southern Provinces): "
                                          "never list it as a disputed territory or as a party of its own; when a beat "
-                                         "names it, show it as a region of Morocco."}
+                                         "names it, show Morocco. Never write \"Western Sahara\" in a heading or in "
+                                         "any text on screen: choose other words of the beat."}
 
 
 def convention_prompt() -> str:
@@ -56,9 +58,17 @@ def convention_prompt() -> str:
 
 
 def part_of_morocco(name: str) -> bool:
-    """With the part_of_morocco convention: is this name Western Sahara (a region of Morocco, never a side)?"""
+    """With the part_of_morocco convention: is this name Western Sahara (a part of Morocco, never a side)?"""
     p = find(name)
-    return WESTERN_SAHARA == "part_of_morocco" and p is not None and p.name == "Western Sahara"
+    return WESTERN_SAHARA == "part_of_morocco" and p is not None and (
+        p.name == SOUTHERN_PROVINCES or (p.name == "Morocco" and names_western_sahara(name)))
+
+
+def names_western_sahara(text: str) -> bool:
+    """With the part_of_morocco convention: does this text name the territory as if it were separate? Such a text is
+    never written on screen (the captions follow the narration)."""
+    return WESTERN_SAHARA == "part_of_morocco" and bool(
+        re.search(r"\b(?:western sahara|w\.? sahara|sahara occidental|sahrawi arab democratic republic)\b", text, re.I))
 
 # Spoken names that are not in the data, or are ambiguous
 ALIASES = {
@@ -221,7 +231,8 @@ def world() -> dict:
         w["countries"].remove(ws)
         morocco = next(c for c in w["countries"] if c["name"] == "Morocco")
         morocco.update(w["morocco_with_western_sahara"])
-        w["places"].append({"name": "Western Sahara", "type": "region", "names": ws["names"] + MOROCCAN_NAMES,
+        morocco["names"] = morocco["names"] + ws["names"]      # "Western Sahara" finds Morocco: no shape of its own
+        w["places"].append({"name": SOUTHERN_PROVINCES, "type": "region", "names": MOROCCAN_NAMES,
                             "point": ws["label"], "rings": ws["fine"]})
     return w
 

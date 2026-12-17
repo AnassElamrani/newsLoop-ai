@@ -284,6 +284,10 @@ def on_map(name: str, ok) -> bool:
     return False
 
 
+# text written on screen as it is (a place's name is not here: the map chooses the name it shows)
+WRITTEN = {"heading", "tag", "event", "stat label", "measure label"}
+
+
 def validate(script: Script, raw: Storyboard) -> tuple[Storyboard, list[str]]:
     """Keeps only labels copied from the beat. A visual left empty becomes a text card of the beat's first words."""
     log, scenes = [], []
@@ -298,6 +302,9 @@ def validate(script: Script, raw: Storyboard) -> tuple[Storyboard, list[str]]:
             continue
 
         def ok(label: str, where: str) -> bool:
+            if where in WRITTEN and maps.names_western_sahara(label):
+                log.append(f"beat {beat.id}: {where} {label!r} names a part of Morocco as separate, dropped")
+                return False
             if in_beat(label, beat.text):
                 return True
             log.append(f"beat {beat.id}: {where} {label!r} not in narration, dropped" if label else f"beat {beat.id}: {where} dropped")
