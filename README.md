@@ -62,8 +62,8 @@ ffmpeg comes with the Python packages.
 **1. Install**
 
 ```bash
-git clone https://github.com/AnassElamrani/newsloop-ai.git
-cd newsloop-ai
+git clone https://github.com/AnassElamrani/newsLoop-ai.git
+cd newsLoop-ai
 uv sync
 ```
 
